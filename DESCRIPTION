@@ -1,0 +1,9 @@
+Package: lastat
+Title: Statistical Toolbox for Finite and Infinite Population Sampling
+Version: 0.1.0
+Authors@R: person("Philippe", "Aubry", email = "philippe.aubry@obf.gouv.fr", role = c("aut", "cre"))
+Description: Statistical functions for sampling theory, probability distributions, and moment calculations. The package provides a unified computational framework bridging superpopulation models, finite population characteristics, and design-based inference.
+License: GPL (>= 3)
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 8.0.0
