@@ -12,7 +12,7 @@
 #'
 #' @return A numeric value representing the required sample size.
 #' @export
-samplesize.var.infinite <- function(beta2, cv0) {
+sample.size.var.infinite <- function(beta2, cv0) {
 
   func_name <- deparse(sys.call()[[1]])
 
@@ -60,7 +60,7 @@ samplesize.var.infinite <- function(beta2, cv0) {
 #'
 #' @return A numeric value representing the required sample size.
 #' @export
-samplesize.var.srswr <- function(N, b2, cv0) {
+sample.size.var.srswr <- function(N, b2, cv0) {
 
   func_name <- deparse(sys.call()[[1]])
 
@@ -126,7 +126,7 @@ samplesize.var.srswr <- function(N, b2, cv0) {
 #'
 #' @return A numeric value representing the required sample size.
 #' @export
-samplesize.var.srswor <- function(N, b2, cv0) {
+sample.size.var.srswor <- function(N, b2, cv0) {
 
   func_name <- deparse(sys.call()[[1]])
 
@@ -198,7 +198,7 @@ samplesize.var.srswor <- function(N, b2, cv0) {
 #'
 #' @return A numeric value representing the required sample size.
 #' @export
-samplesize.var.srswr.superpop <- function(N, beta2, cv0) {
+sample.size.var.srswr.superpop <- function(N, beta2, cv0) {
 
   func_name <- deparse(sys.call()[[1]])
 
@@ -283,7 +283,7 @@ samplesize.var.srswr.superpop <- function(N, beta2, cv0) {
 #'
 #' @return A numeric value representing the required sample size.
 #' @export
-samplesize.var.srswor.superpop <- function(N, beta2, cv0) {
+sample.size.var.srswor.superpop <- function(N, beta2, cv0) {
 
   func_name <- deparse(sys.call()[[1]])
 
