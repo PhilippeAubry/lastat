@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "lastat: Statistical Toolbox for Finite and Infinite Population Sampling"
+abstract: >-
+  Statistical functions for sampling theory, probability distributions,
+  and moment calculations. The package provides a unified computational
+  framework bridging superpopulation models, finite population
+  characteristics, and design-based inference.
+authors:
+  - family-names: Aubry
+    given-names: Philippe
+    email: philippe.aubry@ofb.gouv.fr
+    affiliation: "Office Français de la Biodiversité (OFB)"
+repository-code: "https://github.com/PhilippeAubry/lastat"
+url: "https://github.com/PhilippeAubry/lastat"
+license: GPL-3.0-or-later
+version: "0.1.0"
+date-released: "2026-06-08"
