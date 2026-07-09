@@ -1,0 +1,64 @@
+/*
+ * init.c
+ *
+ * Central registration of all .Call routines exposed by this package to R.
+ * Every new function added to the C kernel and wrapped for R must be
+ * declared here.
+ */
+
+#include <R.h>
+#include <Rinternals.h>
+#include <R_ext/Rdynload.h>
+
+/* declarations of the R-facing wrapper functions */
+extern SEXP R_StoppingCriterion(SEXP x, SEXP y, SEXP criterion);
+
+extern SEXP R_ComputeDrawingProbabilitiesRobust_CPS(SEXP n, SEXP w);
+extern SEXP R_ComputeCIPFromDrawingProbabilities_CPS(SEXP pn, SEXP gN, SEXP b, SEXP p);
+extern SEXP R_ComputeCIP_CPS(SEXP w, SEXP sampleSize, SEXP epsilon);
+extern SEXP R_ComputeUIP_CPS(SEXP pi, SEXP sampleSize, SEXP criterion, SEXP epsilon);
+extern SEXP R_ComputeJointCIP_CPS(SEXP pi, SEXP w, SEXP sampleSize);
+extern SEXP R_GenerateSampleIndicatorSequential_CPS(SEXP sampleSize, SEXP populationSize,
+                                                    SEXP b, SEXP p, SEXP streamIndex);
+extern SEXP R_MonteCarloJointInclusionMatrix(SEXP sampleSize, SEXP populationSize,
+                                              SEXP b, SEXP p, SEXP streamIndex,
+                                              SEXP numberOfReplications);
+extern SEXP R_MonteCarloSampleMeanDistribution_CPS(SEXP sampleSize, SEXP populationSize,
+                                                SEXP b, SEXP p, SEXP y,
+                                                SEXP streamIndex, SEXP numberOfReplications);
+extern SEXP R_MonteCarloRIyDistribution_CPS(SEXP sampleSize, SEXP populationSize,
+                                         SEXP b, SEXP p, SEXP y,
+                                         SEXP streamIndex, SEXP numberOfReplications);
+extern SEXP R_ComputeInclusionProbabilitiesFromSizeVariable(SEXP sizeVariable, SEXP sampleSize);
+
+extern SEXP R_InitializeRNGStream(SEXP streamIndex, SEXP seed);
+extern SEXP R_InitializeRNGType(SEXP streamIndex, SEXP type);
+extern SEXP R_RandomUniform(SEXP streamIndex);
+extern SEXP R_RandomUniformVector(SEXP streamIndex, SEXP n);
+extern SEXP R_RandomIndex(SEXP upperBound, SEXP streamIndex);
+
+static const R_CallMethodDef CallEntries[] = {
+    {"R_StoppingCriterion",                             (DL_FUNC) &R_StoppingCriterion,                             3},
+    {"R_ComputeDrawingProbabilitiesRobust_CPS",              (DL_FUNC) &R_ComputeDrawingProbabilitiesRobust_CPS,              2},
+    {"R_ComputeCIPFromDrawingProbabilities_CPS",             (DL_FUNC) &R_ComputeCIPFromDrawingProbabilities_CPS,             4},
+    {"R_ComputeCIP_CPS",                                     (DL_FUNC) &R_ComputeCIP_CPS,                                     3},
+    {"R_ComputeUIP_CPS",                                     (DL_FUNC) &R_ComputeUIP_CPS,                                     4},
+    {"R_ComputeJointCIP_CPS",                                (DL_FUNC) &R_ComputeJointCIP_CPS,                                3},
+    {"R_GenerateSampleIndicatorSequential_CPS",           (DL_FUNC) &R_GenerateSampleIndicatorSequential_CPS,           5},
+    {"R_MonteCarloJointInclusionMatrix",                 (DL_FUNC) &R_MonteCarloJointInclusionMatrix,                 6},
+    {"R_MonteCarloSampleMeanDistribution_CPS",               (DL_FUNC) &R_MonteCarloSampleMeanDistribution_CPS,               7},
+    {"R_MonteCarloRIyDistribution_CPS",                      (DL_FUNC) &R_MonteCarloRIyDistribution_CPS,                      7},
+    {"R_ComputeInclusionProbabilitiesFromSizeVariable",  (DL_FUNC) &R_ComputeInclusionProbabilitiesFromSizeVariable,  2},
+    {"R_InitializeRNGStream",                            (DL_FUNC) &R_InitializeRNGStream,                            2},
+    {"R_InitializeRNGType",                              (DL_FUNC) &R_InitializeRNGType,                              2},
+    {"R_RandomUniform",                                  (DL_FUNC) &R_RandomUniform,                                  1},
+    {"R_RandomUniformVector",                            (DL_FUNC) &R_RandomUniformVector,                            2},
+    {"R_RandomIndex",                                    (DL_FUNC) &R_RandomIndex,                                    2},
+    {NULL, NULL, 0}
+};
+
+void R_init_lastat(DllInfo* dll)
+{
+    R_registerRoutines(dll, NULL, CallEntries, NULL, NULL);
+    R_useDynamicSymbols(dll, FALSE);
+}
