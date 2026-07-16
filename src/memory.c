@@ -7,21 +7,21 @@ void AllocateVectorOfLong(long** oVector, const long iNumberOfValues, long* oErr
         return;
     }
     if (oVector == NULL) {
-        *oErrorCode = C_MemErrNullPointer;
+        *oErrorCode = C_ErrNullPointer;
         return;
     }
     if (iNumberOfValues <= 0) {
-        *oErrorCode = C_MemErrInvalidSize;
+        *oErrorCode = C_ErrInvalidSize;
         return;
     }
 
     *oVector = (long*) calloc((size_t) iNumberOfValues, sizeof(long));
     if (*oVector == NULL) {
-        *oErrorCode = C_MemErrMemoryAllocation;
+        *oErrorCode = C_ErrMemoryAllocation;
         return;
     }
 
-    *oErrorCode = C_MemOk;
+    *oErrorCode = C_OK;
 }
 
 void FreeVectorOfLong(long** oVector)
@@ -42,21 +42,21 @@ void AllocateVectorOfDouble(double** oVector, const long iNumberOfValues, long* 
         return;
     }
     if (oVector == NULL) {
-        *oErrorCode = C_MemErrNullPointer;
+        *oErrorCode = C_ErrNullPointer;
         return;
     }
     if (iNumberOfValues <= 0) {
-        *oErrorCode = C_MemErrInvalidSize;
+        *oErrorCode = C_ErrInvalidSize;
         return;
     }
 
     *oVector = (double*) calloc((size_t) iNumberOfValues, sizeof(double));
     if (*oVector == NULL) {
-        *oErrorCode = C_MemErrMemoryAllocation;
+        *oErrorCode = C_ErrMemoryAllocation;
         return;
     }
 
-    *oErrorCode = C_MemOk;
+    *oErrorCode = C_OK;
 }
 
 void FreeVectorOfDouble(double** oVector)
@@ -81,11 +81,11 @@ void AllocateMatrixOfLong(long*** oMatrix, const long iNumberOfRows,
         return;
     }
     if (oMatrix == NULL) {
-        *oErrorCode = C_MemErrNullPointer;
+        *oErrorCode = C_ErrNullPointer;
         return;
     }
     if (iNumberOfRows <= 0 || iNumberOfColumns <= 0) {
-        *oErrorCode = C_MemErrInvalidSize;
+        *oErrorCode = C_ErrInvalidSize;
         return;
     }
 
@@ -94,7 +94,7 @@ void AllocateMatrixOfLong(long*** oMatrix, const long iNumberOfRows,
        not guaranteed to be the same width on every platform */
     *oMatrix = (long**) calloc((size_t) iNumberOfRows, sizeof(long*));
     if (*oMatrix == NULL) {
-        *oErrorCode = C_MemErrMemoryAllocation;
+        *oErrorCode = C_ErrMemoryAllocation;
         return;
     }
 
@@ -106,12 +106,12 @@ void AllocateMatrixOfLong(long*** oMatrix, const long iNumberOfRows,
             }
             free(*oMatrix);
             *oMatrix = NULL;
-            *oErrorCode = C_MemErrMemoryAllocation;
+            *oErrorCode = C_ErrMemoryAllocation;
             return;
         }
     }
 
-    *oErrorCode = C_MemOk;
+    *oErrorCode = C_OK;
 }
 
 void FreeMatrixOfLong(long*** oMatrix, const long iNumberOfRows)
@@ -146,11 +146,11 @@ void AllocateMatrixOfDouble(double*** oMatrix, const long iNumberOfRows,
         return;
     }
     if (oMatrix == NULL) {
-        *oErrorCode = C_MemErrNullPointer;
+        *oErrorCode = C_ErrNullPointer;
         return;
     }
     if (iNumberOfRows <= 0 || iNumberOfColumns <= 0) {
-        *oErrorCode = C_MemErrInvalidSize;
+        *oErrorCode = C_ErrInvalidSize;
         return;
     }
 
@@ -159,7 +159,7 @@ void AllocateMatrixOfDouble(double*** oMatrix, const long iNumberOfRows,
        relying on that coincidence would be incorrect in principle */
     *oMatrix = (double**) calloc((size_t) iNumberOfRows, sizeof(double*));
     if (*oMatrix == NULL) {
-        *oErrorCode = C_MemErrMemoryAllocation;
+        *oErrorCode = C_ErrMemoryAllocation;
         return;
     }
 
@@ -171,12 +171,12 @@ void AllocateMatrixOfDouble(double*** oMatrix, const long iNumberOfRows,
             }
             free(*oMatrix);
             *oMatrix = NULL;
-            *oErrorCode = C_MemErrMemoryAllocation;
+            *oErrorCode = C_ErrMemoryAllocation;
             return;
         }
     }
 
-    *oErrorCode = C_MemOk;
+    *oErrorCode = C_OK;
 }
 
 void FreeMatrixOfDouble(double*** oMatrix, const long iNumberOfRows)

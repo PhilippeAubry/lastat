@@ -49,8 +49,6 @@ void ComputeSamplingDistribution_CPS(const long        iSampleSize,
             return;
         }
 
-        /* sampleIndicator(i), for i = 1..iPopulationSize, is accessed by
-           iStatFunc via AT(), consistently with the rest of the kernel */
         AT(oValues, rep) = iStatFunc(sampleIndicator, iPopulationSize, iUserData);
     }
 

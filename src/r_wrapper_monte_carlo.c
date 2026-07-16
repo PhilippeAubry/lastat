@@ -20,6 +20,7 @@
        .Call("R_MonteCarloSampleMeanDistribution_CPS", sampleSize, populationSize, b, p, y, streamIndex, numberOfReplications)
    Returns a numeric vector of numberOfReplications sample means, one per
    CPS replication. */
+
 SEXP R_MonteCarloSampleMeanDistribution_CPS(SEXP sampleSize, SEXP populationSize,
                                          SEXP b, SEXP p, SEXP y,
                                          SEXP streamIndex, SEXP numberOfReplications)
@@ -68,6 +69,7 @@ SEXP R_MonteCarloSampleMeanDistribution_CPS(SEXP sampleSize, SEXP populationSize
    Returns a numeric vector of numberOfReplications point-biserial
    correlations (between the sample indicator and y), one per CPS
    replication. */
+
 SEXP R_MonteCarloRIyDistribution_CPS(SEXP sampleSize, SEXP populationSize,
                                   SEXP b, SEXP p, SEXP y,
                                   SEXP streamIndex, SEXP numberOfReplications)

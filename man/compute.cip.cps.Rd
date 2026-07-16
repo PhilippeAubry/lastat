@@ -2,12 +2,13 @@
 % Please edit documentation in R/cps.R
 \name{compute.cip.cps}
 \alias{compute.cip.cps}
-\title{Conditional inclusion probabilities from weights}
+\title{Conditional inclusion probabilities (CIP) from odds under conditional
+Poisson sampling}
 \usage{
 compute.cip.cps(w, n, epsilon = 0)
 }
 \arguments{
-\item{w}{Vector of weights; its length gives the population size
+\item{w}{Vector of odds; its length gives the population size
 (Numeric vector, all values strictly positive)}
 
 \item{n}{Sample size (Integer/Numeric)}
@@ -22,8 +23,7 @@ inclusion probabilities) and \code{isAborted} (Logical).
 }
 \description{
 Computes the conditional inclusion probability (CIP) of each
-population unit directly from a vector of weights, under the
-sequential conditional Poisson sampling design (chains
+population unit from the vector of odds (chains
 \code{\link{compute.drawingprobabilities.cps}} and
 \code{\link{compute.cip.from.drawingprobabilities.cps}} internally).
 }

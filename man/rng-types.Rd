@@ -13,4 +13,9 @@ rng.mrg32k3a
 \description{
 Identifiers for the generator used by a given stream, to be passed to
 \code{\link{rng.initialize.type}}.
+
+The values are not hardcoded here: they are queried from the C kernel
+when the package is loaded (see \code{.onLoad} in lastat-package.R),
+so that they always match the kernel's current numbering, even if it
+changes.
 }

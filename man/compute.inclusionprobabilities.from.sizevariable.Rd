@@ -21,8 +21,8 @@ size).
 }
 \description{
 Computes proportional-to-size inclusion probabilities from a size
-variable \code{z}, with the standard adjustment for units whose naive
+variable \code{z}, with the usual rescaling for units whose naive
 proportional probability would exceed 1 (such units are set to certain
 inclusion, and the remaining probabilities are recomputed for the
-reduced sample size and reduced pool).
+reduced sample size and reduced population).
 }

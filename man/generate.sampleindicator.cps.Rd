@@ -22,12 +22,12 @@ with \code{\link{rng.initialize.type}} and
 }
 \value{
 A list with elements \code{sampleIndicator} (Logical vector of
-length \code{N}) and \code{count} (Integer, the population index at
-which the full sample was reached).
+length \code{N}) and \code{count} (Integer, the number of iterations
+required to obtain the sample).
 }
 \description{
 Draws one sample indicator vector using the sequential conditional
-Poisson sampling algorithm, from a drawing probabilities table
+Poisson sampling algorithm, from the drawing probabilities
 produced by \code{\link{compute.drawingprobabilities.cps}}.
 }
 \references{

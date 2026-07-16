@@ -27,7 +27,8 @@ montecarlo.samplingdistribution.riy.cps(
 vector, non-constant)}
 
 \item{stream.index}{Index of the random stream to draw from, between 1
-and 10 (Integer). The stream must have been initialized beforehand.}
+and 10 (Integer). The stream must have been initialized beforehand
+(use \code{\link{rng.initialize.type}} and \code{\link{rng.initialize.stream}}).}
 
 \item{number.of.replications}{Number of Monte Carlo replications
 (Integer/Numeric)}
@@ -41,5 +42,5 @@ Approximates the sampling distribution of \eqn{R_{Iy}}, the
 point-biserial correlation between the sample indicator and a
 population variable \code{y}, under the sequential CPS algorithm. The
 full replication loop runs in C for efficiency; only the vector of
-\eqn{R_{Iy}} values is returned, not the individual draws.
+\eqn{R_{Iy}} values is returned.
 }

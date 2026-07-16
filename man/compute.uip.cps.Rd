@@ -2,7 +2,8 @@
 % Please edit documentation in R/cps.R
 \name{compute.uip.cps}
 \alias{compute.uip.cps}
-\title{Target working parameter (UIP) for a given target CIP}
+\title{Unconditional inclusion probabilities (UIP) for a given target CIP-vector
+under conditional Poisson sampling}
 \usage{
 compute.uip.cps(pi, n, criterion = criterion.sae, epsilon = 0)
 }
@@ -24,10 +25,9 @@ A list with elements \code{tildePi} (Numeric vector),
 \code{numberOfIterations} (Integer), and \code{isAborted} (Logical).
 }
 \description{
-Computes, by fixed-point iteration, the working parameter
-(\eqn{\tilde\pi}, "UIP") such that using it as sampling weights under
-the sequential conditional Poisson sampling design achieves the target
-conditional inclusion probabilities \code{pi}.
+Computes, by fixed-point iteration, the unconditional inclusion probabilities
+(\eqn{\tilde\pi}, "UIP") corresponding to the target conditional inclusion
+probabilities (\eqn{\pi}, "CIP").
 }
 \references{
 Aubry, P., 2026. On the implementation of maximum entropy sampling with

@@ -21,6 +21,7 @@
    Returns a numeric scalar. If an error occurred (invalid input, division
    by zero, unknown criterion), an R error is raised via Rf_error(), which
    the pure C kernel itself never calls directly. */
+
 SEXP R_StoppingCriterion(SEXP x, SEXP y, SEXP criterion)
 {
     const double* iX;

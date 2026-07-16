@@ -16,23 +16,21 @@
  * None of this affects performance: an optimizing compiler produces
  * identical machine code regardless of which of these equivalent forms
  * is used.
+ *
+ * Parameter naming convention:
+ *   Parameter names are prefixed to indicate their passing mode:
+ *   "i" for input (IN), "o" for output (OUT), and "io" for
+ *   input/output (INOUT).
  * ---------------------------------------------------------------------------
  *
  * This module gathers allocation/deallocation procedures for vectors and
- * matrices of long integers and doubles, kept separate from the
- * algorithms that use them for readability.
+ * matrices of long integers and doubles.
  */
 
 #ifndef MEMORY_H
 #define MEMORY_H
 
-/* Error codes for this module, prefixed to avoid colliding with the
-   similarly-named but differently-valued error codes of other modules
-   when both headers are included together */
-#define C_MemOk                  0
-#define C_MemErrNullPointer      1
-#define C_MemErrInvalidSize      2
-#define C_MemErrMemoryAllocation 3
+#include "common.h"
 
 /* Allocates a vector of iNumberOfValues long integers, zero-initialized.
 
@@ -40,6 +38,7 @@
    ENSURE:  *oErrorCode == C_OK  => *oVector points to a newly allocated,
                 zero-initialized vector of iNumberOfValues long integers
             *oErrorCode != C_OK  => *oVector == NULL */
+
 void AllocateVectorOfLong(long** oVector, const long iNumberOfValues, long* oErrorCode);
 
 /* Frees a vector allocated by AllocateVectorOfLong and sets *oVector to
@@ -54,12 +53,14 @@ void FreeVectorOfLong(long** oVector);
    ENSURE:  *oErrorCode == C_OK  => *oVector points to a newly allocated,
                 zero-initialized vector of iNumberOfValues doubles
             *oErrorCode != C_OK  => *oVector == NULL */
+
 void AllocateVectorOfDouble(double** oVector, const long iNumberOfValues, long* oErrorCode);
 
 /* Frees a vector allocated by AllocateVectorOfDouble and sets *oVector to
    NULL. Safe to call on an already-NULL vector (no-op).
 
    REQUIRE: oVector != NULL */
+
 void FreeVectorOfDouble(double** oVector);
 
 /* Allocates a matrix of iNumberOfRows x iNumberOfColumns long integers,
@@ -70,6 +71,7 @@ void FreeVectorOfDouble(double** oVector);
                 matrix, every row zero-initialized
             *oErrorCode != C_OK  => *oMatrix == NULL (any rows already
                 allocated before the failure are freed) */
+
 void AllocateMatrixOfLong(long*** oMatrix, const long iNumberOfRows,
                           const long iNumberOfColumns, long* oErrorCode);
 
@@ -78,6 +80,7 @@ void AllocateMatrixOfLong(long*** oMatrix, const long iNumberOfRows,
 
    REQUIRE: oMatrix != NULL, iNumberOfRows equal to the value used when
                 the matrix was allocated */
+
 void FreeMatrixOfLong(long*** oMatrix, const long iNumberOfRows);
 
 /* Allocates a matrix of iNumberOfRows x iNumberOfColumns doubles,
@@ -88,6 +91,7 @@ void FreeMatrixOfLong(long*** oMatrix, const long iNumberOfRows);
                 matrix, every row zero-initialized
             *oErrorCode != C_OK  => *oMatrix == NULL (any rows already
                 allocated before the failure are freed) */
+
 void AllocateMatrixOfDouble(double*** oMatrix, const long iNumberOfRows,
                             const long iNumberOfColumns, long* oErrorCode);
 
@@ -96,6 +100,7 @@ void AllocateMatrixOfDouble(double*** oMatrix, const long iNumberOfRows,
 
    REQUIRE: oMatrix != NULL, iNumberOfRows equal to the value used when
                 the matrix was allocated */
+
 void FreeMatrixOfDouble(double*** oMatrix, const long iNumberOfRows);
 
 #endif /* MEMORY_H */

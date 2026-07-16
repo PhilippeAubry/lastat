@@ -16,6 +16,11 @@
  * None of this affects performance: an optimizing compiler produces
  * identical machine code regardless of which of these equivalent forms
  * is used.
+ *
+ * Parameter naming convention:
+ *   Parameter names are prefixed to indicate their passing mode:
+ *   "i" for input (IN), "o" for output (OUT), and "io" for
+ *   input/output (INOUT).
  * ---------------------------------------------------------------------------
  *
  * This module gathers general-purpose utility procedures that are not
@@ -26,8 +31,7 @@
 #ifndef UTILITIES_H
 #define UTILITIES_H
 
-/* 1-based array access */
-#define AT(arr, i) ((arr)[(i) - 1])
+#include "common.h"
 
 /* Fills a vector with a constant value (0 or 1), 1-based, over iSize
    entries. Used in particular to initialize boolean-like indicator
@@ -36,6 +40,7 @@
    REQUIRE: ioVector != NULL, pre-allocated by the caller with size iSize
             iSize > 0
    ENSURE:  ioVector(i) = iFillingValue for i = 1..iSize */
+
 void FillVectorOfBoolean(long* ioVector, const long iSize, const long iFillingValue);
 
 #endif /* UTILITIES_H */

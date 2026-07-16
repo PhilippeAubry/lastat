@@ -2,14 +2,14 @@
 % Please edit documentation in R/cps.R
 \name{compute.drawingprobabilities.cps}
 \alias{compute.drawingprobabilities.cps}
-\title{Drawing probabilities table for the sequential CPS algorithm}
+\title{Drawing probabilities for the sequential CPS algorithm}
 \usage{
 compute.drawingprobabilities.cps(n, w)
 }
 \arguments{
 \item{n}{Sample size (Integer/Numeric)}
 
-\item{w}{Vector of weights; its length gives the population size
+\item{w}{Vector of odds; its length gives the population size
 (Numeric vector, all values strictly positive)}
 }
 \value{
@@ -19,7 +19,7 @@ and \code{p} (Numeric vector of drawing probabilities).
 \description{
 Computes the table of column bounds and drawing probabilities used by
 the sequential conditional Poisson sampling algorithm, from a vector
-of weights.
+of odds. Numerically robust version.
 }
 \references{
 Aubry, P., 2026. On the implementation of maximum entropy sampling with

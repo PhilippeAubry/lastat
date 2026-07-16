@@ -2,14 +2,15 @@
 % Please edit documentation in R/cps.R
 \name{compute.cip.from.drawingprobabilities.cps}
 \alias{compute.cip.from.drawingprobabilities.cps}
-\title{Conditional inclusion probabilities from a drawing probabilities table}
+\title{Conditional inclusion probabilities from drawing probabilities computed for
+the sequential CPS algorithm}
 \usage{
 compute.cip.from.drawingprobabilities.cps(n, N, b, p)
 }
 \arguments{
-\item{n}{Sample size used to build the table (Integer/Numeric)}
+\item{n}{Sample size (Integer/Numeric)}
 
-\item{N}{Population size used to build the table (Integer/Numeric)}
+\item{N}{Population size (Integer/Numeric)}
 
 \item{b}{Column bounds (Integer vector, as returned by
 \code{\link{compute.drawingprobabilities.cps}})}

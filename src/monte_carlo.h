@@ -16,11 +16,16 @@
  * None of this affects performance: an optimizing compiler produces
  * identical machine code regardless of which of these equivalent forms
  * is used.
+ *
+ * Parameter naming convention:
+ *   Parameter names are prefixed to indicate their passing mode:
+ *   "i" for input (IN), "o" for output (OUT), and "io" for
+ *   input/output (INOUT).
  * ---------------------------------------------------------------------------
  *
  * This module provides a generic engine for approximating the sampling
- * distribution of any statistic under the conditional Poisson sampling
- * design: it repeatedly draws a sample indicator and evaluates
+ * distribution of any statistic under severa sampling designs:
+ * it repeatedly draws a sample indicator and evaluates
  * a caller-supplied statistic function on it. The engine itself has no
  * knowledge of what the statistic computes; new statistics are added by
  * writing a new function matching the StatisticFunction signature, not
@@ -41,6 +46,7 @@
    interpreting it. Ready-to-use statistic functions (SampleMean, RIy)
    live in statistics.h, alongside the general-purpose statistical
    formulas they build on. */
+
 typedef double (*StatisticFunction)(const long* iSampleIndicator,
                                      const long  iPopulationSize,
                                      void*       iUserData);
@@ -57,7 +63,8 @@ typedef double (*StatisticFunction)(const long* iSampleIndicator,
             iNumberOfReplications > 0
             oValues != NULL, pre-allocated by the caller with size iNumberOfReplications
    ENSURE:  *oErrorCode == C_OK => oValues(k) = iStatFunc applied to the
-                k-th drawn sample, for k = 1..iNumberOfReplications */
+             k-th drawn sample, for k = 1..iNumberOfReplications */
+
 void ComputeSamplingDistribution_CPS(const long        iSampleSize,
                                   const long        iPopulationSize,
                                   const long*       iB,

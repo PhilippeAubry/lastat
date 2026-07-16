@@ -5,7 +5,7 @@
 \alias{criterion.sae}
 \alias{criterion.jm}
 \alias{criterion.max}
-\title{Stopping criteria for iterative convergence checks}
+\title{Stopping criterion for iterative convergence checks}
 \usage{
 criterion.sae
 
@@ -17,4 +17,13 @@ criterion.max
 Identifiers for the stopping criterion used by iterative procedures
 such as \code{\link{compute.uip.cps}}. \code{criterion.sae} (sum of
 absolute errors) is used by default where applicable.
+
+The values are not hardcoded here: they are queried from the C kernel
+when the package is loaded (see \code{.onLoad} in lastat-package.R),
+so that they always match the kernel's current numbering, even if it
+changes.
+}
+\references{
+Aubry, P., 2026. On the implementation of maximum entropy sampling with
+unequal probabilities and without replacement. MethodsX 16, 103780.
 }

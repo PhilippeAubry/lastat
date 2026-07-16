@@ -9,13 +9,18 @@
 #' Identifiers for the generator used by a given stream, to be passed to
 #' \code{\link{rng.initialize.type}}.
 #'
+#' The values are not hardcoded here: they are queried from the C kernel
+#' when the package is loaded (see \code{.onLoad} in lastat-package.R),
+#' so that they always match the kernel's current numbering, even if it
+#' changes.
+#'
 #' @name rng-types
 #' @export
-rng.default <- 1L
+rng.default <- NULL
 
 #' @rdname rng-types
 #' @export
-rng.mrg32k3a <- 2L
+rng.mrg32k3a <- NULL
 
 
 # ---------------------------------------------------------------------------
@@ -73,6 +78,11 @@ rng.initialize.stream <- function(stream.index, seed) {
 
   if (stream.index < 1 || stream.index > 10) {
     stop(sprintf("[%s] 'stream.index' must be between 1 and 10.", func_name),
+         call. = FALSE)
+  }
+
+  if (seed < 0) {
+    stop(sprintf("[%s] 'seed' cannot be negative.", func_name),
          call. = FALSE)
   }
 

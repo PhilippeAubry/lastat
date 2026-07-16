@@ -15,8 +15,9 @@
 /* Called from R as:
        .Call("R_ComputeDrawingProbabilitiesRobust_CPS", n, w)
    n: sample size (integer scalar)
-   w: vector of weights, length gives the population size
+   w: vector of odds, length gives the population size
    Returns a list(b = integer vector, p = numeric vector). */
+
 SEXP R_ComputeDrawingProbabilitiesRobust_CPS(SEXP n, SEXP w)
 {
     long    iPn;
@@ -75,6 +76,7 @@ SEXP R_ComputeDrawingProbabilitiesRobust_CPS(SEXP n, SEXP w)
 /* Called from R as:
        .Call("R_ComputeCIPFromDrawingProbabilities_CPS", pn, gN, b, p)
    Returns a numeric vector of length gN. */
+
 SEXP R_ComputeCIPFromDrawingProbabilities_CPS(SEXP pn, SEXP gN, SEXP b, SEXP p)
 {
     long    iPn;
@@ -107,6 +109,7 @@ SEXP R_ComputeCIPFromDrawingProbabilities_CPS(SEXP pn, SEXP gN, SEXP b, SEXP p)
 /* Called from R as:
        .Call("R_ComputeCIP_CPS", w, sampleSize, epsilon)
    Returns a list(cip = numeric vector, isAborted = logical scalar). */
+
 SEXP R_ComputeCIP_CPS(SEXP w, SEXP sampleSize, SEXP epsilon)
 {
     long    iPopulationSize;
@@ -150,6 +153,7 @@ SEXP R_ComputeCIP_CPS(SEXP w, SEXP sampleSize, SEXP epsilon)
        .Call("R_ComputeUIP_CPS", pi, sampleSize, criterion, epsilon)
    Returns a list(tildePi = numeric vector, numberOfIterations = integer
    scalar, isAborted = logical scalar). */
+
 SEXP R_ComputeUIP_CPS(SEXP pi, SEXP sampleSize, SEXP criterion, SEXP epsilon)
 {
     long    iPopulationSize;
@@ -201,6 +205,7 @@ SEXP R_ComputeUIP_CPS(SEXP pi, SEXP sampleSize, SEXP criterion, SEXP epsilon)
    (Pij = Pji), so its row-major C layout and R's column-major matrix
    layout coincide: the flat buffer can be copied directly into the R
    matrix without transposition. */
+
 SEXP R_ComputeJointCIP_CPS(SEXP pi, SEXP w, SEXP sampleSize)
 {
     long    iPopulationSize;
@@ -238,6 +243,7 @@ SEXP R_ComputeJointCIP_CPS(SEXP pi, SEXP w, SEXP sampleSize)
 /* Called from R as:
        .Call("R_GenerateSampleIndicatorSequential_CPS", sampleSize, populationSize, b, p, streamIndex)
    Returns a list(sampleIndicator = logical vector, count = integer scalar). */
+
 SEXP R_GenerateSampleIndicatorSequential_CPS(SEXP sampleSize, SEXP populationSize,
                                              SEXP b, SEXP p, SEXP streamIndex)
 {
@@ -300,6 +306,7 @@ SEXP R_GenerateSampleIndicatorSequential_CPS(SEXP sampleSize, SEXP populationSiz
    full population, for efficiency). Returns the matrix of estimated
    joint inclusion probabilities (counts divided by numberOfReplications).
    Only the final matrix is returned to R, not the individual draws. */
+
 SEXP R_MonteCarloJointInclusionMatrix(SEXP sampleSize, SEXP populationSize, SEXP b, SEXP p,
                                        SEXP streamIndex, SEXP numberOfReplications)
 {
@@ -397,6 +404,17 @@ SEXP R_MonteCarloJointInclusionMatrix(SEXP sampleSize, SEXP populationSize, SEXP
     UNPROTECT(2);
     return result;
 }
+
+
+/* Called from R as:
+       .Call("R_ComputeInclusionProbabilitiesFromSizeVariable", sizeVariable, sampleSize)
+   sizeVariable: size variable z, sorted in non-decreasing order, with all
+       values strictly positive; its length gives the population size
+   sampleSize: sample size n
+   Returns a list(lowerBound, upperBound, actualPopulationSize,
+   actualSampleSize, pi, isAborted), where pi is the numeric vector of
+   proportional-to-size inclusion probabilities. */
+
 SEXP R_ComputeInclusionProbabilitiesFromSizeVariable(SEXP sizeVariable, SEXP sampleSize)
 {
     long    iPopulationSize;

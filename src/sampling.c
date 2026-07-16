@@ -7,24 +7,24 @@
 #include "utilities.h"
 #include "memory.h"
 
-long CardinalityOfDrawingProbabilitiesTable(const long iPn,
-                                             const long igN,
+long CardinalityOfDrawingProbabilitiesTable(const long iSampleSize,
+                                             const long iPopulationSize,
                                              long*      oErrorCode)
 {
     if (oErrorCode == NULL) {
         return 0;
     }
-    if (iPn <= 0 || igN <= 0 || iPn > igN) {
+    if (iSampleSize <= 0 || iPopulationSize <= 0 || iSampleSize > iPopulationSize) {
         *oErrorCode = C_ErrInvalidSize;
         return 0;
     }
 
     *oErrorCode = C_OK;
-    return iPn * (2 * igN - iPn + 1) / 2;
+    return iSampleSize * (2 * iPopulationSize - iSampleSize + 1) / 2;
 }
 
-void ComputeDrawingProbabilitiesRobust_CPS(const long    iPn,
-                                        const long    igN,
+void ComputeDrawingProbabilitiesRobust_CPS(const long    iSampleSize,
+                                        const long    iPopulationSize,
                                         const double* iW,
                                         long*         oB,
                                         double*       oP,
@@ -50,7 +50,7 @@ void ComputeDrawingProbabilitiesRobust_CPS(const long    iPn,
         *oErrorCode = C_ErrNullPointer;
         return;
     }
-    if (iPn <= 0 || igN <= 0 || iPn > igN) {
+    if (iSampleSize <= 0 || iPopulationSize <= 0 || iSampleSize > iPopulationSize) {
         *oErrorCode = C_ErrInvalidSize;
         return;
     }
@@ -58,23 +58,23 @@ void ComputeDrawingProbabilitiesRobust_CPS(const long    iPn,
     log_w = NULL;
     log_e = NULL;
 
-    Card = CardinalityOfDrawingProbabilitiesTable(iPn, igN, oErrorCode);
+    Card = CardinalityOfDrawingProbabilitiesTable(iSampleSize, iPopulationSize, oErrorCode);
     if (*oErrorCode != C_OK) {
         return;
     }
 
-    AllocateVectorOfDouble(&log_w, igN, &memErrCode);
+    AllocateVectorOfDouble(&log_w, iPopulationSize, &memErrCode);
     if (log_w == NULL) {
         *oErrorCode = C_ErrMemoryAllocation;
         return;
     }
 
-    /* log of the weights, with a validity check since Log requires a
+    /* log of the odds, with a validity check since Log requires a
        strictly positive argument */
-    for (i = 1; i <= igN; i = i + 1) {
+    for (i = 1; i <= iPopulationSize; i = i + 1) {
         if (AT(iW, i) <= 0.0) {
             FreeVectorOfDouble(&log_w);
-            *oErrorCode = C_ErrInvalidWeight;
+            *oErrorCode = C_ErrInvalidOdd;
             return;
         }
         AT(log_w, i) = log(AT(iW, i));
@@ -82,11 +82,11 @@ void ComputeDrawingProbabilitiesRobust_CPS(const long    iPn,
 
     /* table of column bounds */
     i = 0;
-    for (z = 1; z <= iPn - 1; z = z + 1) {
+    for (z = 1; z <= iSampleSize - 1; z = z + 1) {
         AT(oB, z) = i;
-        i = i + (igN - z + 1);
+        i = i + (iPopulationSize - z + 1);
     }
-    AT(oB, iPn) = i;
+    AT(oB, iSampleSize) = i;
 
     AllocateVectorOfDouble(&log_e, Card, &memErrCode);
     if (log_e == NULL) {
@@ -96,29 +96,34 @@ void ComputeDrawingProbabilitiesRobust_CPS(const long    iPn,
     }
 
     /* initialization of the first column (z = 1) */
-    gW = AT(iW, igN);
-    AT(log_e, igN) = log(gW);
-    AT(oP, igN) = 1.0;
-    for (i = igN - 1; i >= 1; i = i - 1) {
+    gW = AT(iW, iPopulationSize);
+    AT(log_e, iPopulationSize) = log(gW);
+    /* last value in the first column of P */
+    AT(oP, iPopulationSize) = 1.0;
+    /* browse the rest of the first column */
+    for (i = iPopulationSize - 1; i >= 1; i = i - 1) {
         gW = gW + AT(iW, i);
         AT(log_e, i) = log(gW);
         AT(oP, i) = exp(AT(log_w, i) - AT(log_e, i));
     }
 
-    /* initialization of the diagonal entries (all remaining elements drawn
-       with certainty) */
-    s = AT(log_w, igN);
-    for (i = igN - 1; i >= igN - iPn + 1; i = i - 1) {
-        z = igN - i + 1;
+    s = AT(log_w, iPopulationSize);
+    /* browse the rest of the antidiagonal */
+    for (i = iPopulationSize - 1; i >= iPopulationSize - iSampleSize + 1; i = i - 1) {
+        /* current column */
+        z = iPopulationSize - i + 1;
+        /* entry in the one-dimensional arrays log_e and oP */
         k = AT(oB, z) + i;
         s = s + AT(log_w, i);
         AT(log_e, k) = s;
+        /* antidiagonal of P */
         AT(oP, k) = 1.0;
     }
 
     /* remaining entries, by recurrence, in log scale */
-    for (i = igN - 2; i >= 1; i = i - 1) {
-        for (z = 2; z <= MinOfTwoLongs(igN - i, iPn); z = z + 1) {
+    for (i = iPopulationSize - 2; i >= 1; i = i - 1) {
+        /* columns beyond n are useless */
+        for (z = 2; z <= MinOfTwoLongs(iPopulationSize - i, iSampleSize); z = z + 1) {
             j = i + 1;
             k = AT(oB, z) + i;
             k1 = AT(oB, z - 1) + j;
@@ -127,7 +132,7 @@ void ComputeDrawingProbabilitiesRobust_CPS(const long    iPn,
                                                  + log(1 + exp(log_e(k2) - log_w(i) - log_e(k1)))
                log1p is used instead of log(1.0 + ...) to preserve precision
                when the argument of exp(...) is close to zero, which becomes
-               significant for large gN */
+               significant for large N */
             AT(log_e, k) = AT(log_w, i) + AT(log_e, k1)
                            + log1p(exp(AT(log_e, k2) - AT(log_w, i) - AT(log_e, k1)));
             AT(oP, k) = exp(AT(log_w, i) + AT(log_e, k1) - AT(log_e, k));
@@ -139,8 +144,8 @@ void ComputeDrawingProbabilitiesRobust_CPS(const long    iPn,
     *oErrorCode = C_OK;
 }
 
-void ComputeCIPFromDrawingProbabilities_CPS(const long    iPn,
-                                         const long    igN,
+void ComputeCIPFromDrawingProbabilities_CPS(const long    iSampleSize,
+                                         const long    iPopulationSize,
                                          const long*   iB,
                                          const double* iP,
                                          double*       oCIP,
@@ -162,13 +167,13 @@ void ComputeCIPFromDrawingProbabilities_CPS(const long    iPn,
         *oErrorCode = C_ErrNullPointer;
         return;
     }
-    if (iPn <= 0 || igN <= 0 || iPn > igN) {
+    if (iSampleSize <= 0 || iPopulationSize <= 0 || iSampleSize > iPopulationSize) {
         *oErrorCode = C_ErrInvalidSize;
         return;
     }
 
     r = NULL;
-    Card = iPn * (2 * igN - iPn + 1) / 2;
+    Card = iSampleSize * (2 * iPopulationSize - iSampleSize + 1) / 2;
 
     AllocateVectorOfDouble(&r, Card, &memErrCode);
     if (r == NULL) {
@@ -176,36 +181,39 @@ void ComputeCIPFromDrawingProbabilities_CPS(const long    iPn,
         return;
     }
 
-    /* initialization: first entry of the top column set to 1, first entry
-       of every other column set to 0 */
-    k = AT(iB, iPn) + 1;
+    /* column n, row 1 */
+    k = AT(iB, iSampleSize) + 1;
+    /* initialization */
     AT(r, k) = 1.0;
-    for (j = 1; j <= iPn - 1; j = j + 1) {
+    for (j = 1; j <= iSampleSize - 1; j = j + 1) {
+        /* column j, row 1 */
         k = AT(iB, j) + 1;
+        /* initialization */
         AT(r, k) = 0.0;
     }
 
-    /* backward recursion over columns, forward over rows within a column */
-    for (j = iPn; j >= 1; j = j - 1) {
-        for (i = 2; i <= igN - j + 1; i = i + 1) {
+    /* backward recurrence over columns, forward over rows within a column */
+    for (j = iSampleSize; j >= 1; j = j - 1) {
+        for (i = 2; i <= iPopulationSize - j + 1; i = i + 1) {
+            /* column j, row (i-1) */
             k = AT(iB, j) + i - 1;
             c = AT(r, k) * (1.0 - AT(iP, k));
             k = k + 1;
-            if (j == iPn) {
-                /* no column j + 1 exists for the top column */
+            if (j == iSampleSize) {
                 AT(r, k) = c;
             } else {
+                /* column (j+1), row (i-1) */
                 ell = AT(iB, j + 1) + i - 1;
                 AT(r, k) = c + AT(r, ell) * AT(iP, ell);
             }
         }
     }
 
-    /* inclusion probability of each unit, summed over the columns in
-       which it can appear */
-    for (i = 1; i <= igN; i = i + 1) {
+    /* inclusion probability of each unit, summed over the columns in which it can appear */
+    for (i = 1; i <= iPopulationSize; i = i + 1) {
         AT(oCIP, i) = 0.0;
-        for (j = 1; j <= MinOfTwoLongs(iPn, igN - i + 1); j = j + 1) {
+        for (j = 1; j <= MinOfTwoLongs(iSampleSize, iPopulationSize - i + 1); j = j + 1) {
+            /* column j, row i */
             k = AT(iB, j) + i;
             AT(oCIP, i) = AT(oCIP, i) + AT(iP, k) * AT(r, k);
         }
@@ -265,6 +273,8 @@ void ComputeCIP_CPS(const double* iW,
         return;
     }
 
+    /* numerically stable method */
+
     /* drawing probabilities of the sequential sampling algorithm */
     ComputeDrawingProbabilitiesRobust_CPS(iSampleSize, iPopulationSize, iW, b, p, &localErrorCode);
     if (localErrorCode != C_OK) {
@@ -274,7 +284,7 @@ void ComputeCIP_CPS(const double* iW,
         return;
     }
 
-    /* inclusion probabilities derived from the drawing probabilities */
+    /* conditional inclusion probabilities derived from the drawing probabilities */
     ComputeCIPFromDrawingProbabilities_CPS(iSampleSize, iPopulationSize, b, p, oCIP, &localErrorCode);
     if (localErrorCode != C_OK) {
         FreeVectorOfDouble(&p);
@@ -308,14 +318,14 @@ void ComputeCIP_CPS(const double* iW,
 }
 
 void ComputeUIP_CPS(const double* iPi,
-                 const long    iPopulationSize,
-                 const long    iSampleSize,
-                 double*       oTildePi,
-                 const long    iCriterion,
-                 long*         oNumberOfIterations,
-                 long*         oIsAborted,
-                 const double  iEpsilon,
-                 long*         oErrorCode)
+                    const long    iPopulationSize,
+                    const long    iSampleSize,
+                    double*       oTildePi,
+                    const long    iCriterion,
+                    long*         oNumberOfIterations,
+                    long*         oIsAborted,
+                    const double  iEpsilon,
+                    long*         oErrorCode)
 {
     long    i;
     double* gT1;
@@ -374,7 +384,8 @@ void ComputeUIP_CPS(const double* iPi,
         return;
     }
 
-    /* initialization */
+    /* initializing the unconditional probabilities */
+
     for (i = 1; i <= iPopulationSize; i = i + 1) {
         AT(gT1, i) = AT(iPi, i);
     }
@@ -386,9 +397,13 @@ void ComputeUIP_CPS(const double* iPi,
     while (1) {
         *oNumberOfIterations = *oNumberOfIterations + 1;
 
+        /* W is the array of current odds */
+
         for (i = 1; i <= iPopulationSize; i = i + 1) {
             AT(W, i) = AT(pCurrent, i) / (1.0 - AT(pCurrent, i));
         }
+
+        /* from the odds in W, return the corresponding vector of conditional inclusion probabilities */
 
         ComputeCIP_CPS(W, iPopulationSize, iSampleSize, CurrentPi, oIsAborted, iEpsilon, &localErrorCode);
         if (localErrorCode != C_OK) {
@@ -410,6 +425,7 @@ void ComputeUIP_CPS(const double* iPi,
 
         /* consistency check: signals an internal inconsistency via an
            explicit error code rather than continuing silently */
+
         s = 0.0;
         for (i = 1; i <= iPopulationSize; i = i + 1) {
             s = s + AT(CurrentPi, i);
@@ -423,7 +439,9 @@ void ComputeUIP_CPS(const double* iPi,
             return;
         }
 
-        /* stopping criterion */
+        /* compute the stopping criterion criterion, which evaluates the discrepancy between the current and
+           target conditional inclusion probabilities */
+
         criterion = StoppingCriterion(iPi, CurrentPi, iPopulationSize, iCriterion, &localErrorCode);
         if (localErrorCode != C_OK) {
             FreeVectorOfDouble(&gT1);
@@ -437,7 +455,8 @@ void ComputeUIP_CPS(const double* iPi,
             break;
         }
 
-        /* update: write into the other slot, then swap */
+        /* updating: write into the other slot, then swap */
+
         for (i = 1; i <= iPopulationSize; i = i + 1) {
             AT(pNext, i) = AT(pCurrent, i) + AT(iPi, i) - AT(CurrentPi, i);
         }
@@ -459,11 +478,11 @@ void ComputeUIP_CPS(const double* iPi,
 }
 
 void ComputeJointCIP_CPS(const double* iPi,
-                      const double* iW,
-                      const long    iPopulationSize,
-                      const long    iSampleSize,
-                      double*       oPij,
-                      long*         oErrorCode)
+                         const double* iW,
+                         const long    iPopulationSize,
+                         const long    iSampleSize,
+                         double*       oPij,
+                         long*         oErrorCode)
 {
     long   i;
     long   j;
@@ -500,20 +519,23 @@ void ComputeJointCIP_CPS(const double* iPi,
         AT2(oPij, i, i, iPopulationSize) = AT(iPi, i);
     }
 
+    /* initializing an empty list */
     nList = 0;
     for (i = 1; i <= iPopulationSize - 1; i = i + 1) {
         hasTie = 0;
         for (j = i + 1; j <= iPopulationSize; j = j + 1) {
-            /* 0.0 requests the default tolerance C_PRECISION10 */
+            /* 0.0 requests the default tolerance */
             if (IsEqual(AT(iW, i), AT(iW, j), 0.0)) {
+                /* identify current identical pair */
                 hasTie = 1;
-                /* within row i, all equal-weight partners j are flagged */
                 AT2(oPij, i, j, iPopulationSize) = -1.0;
                 /* the mirrored entry (j, i) is not set here: not useful yet,
                    it is resolved later when row i is processed below */
             } else {
+                /* (w_j - w_i) is not zero */
                 AT2(oPij, i, j, iPopulationSize) =
                     (AT(iW, j) * AT(iPi, i) - AT(iW, i) * AT(iPi, j)) / (AT(iW, j) - AT(iW, i));
+                /* the matrix is symmetric */
                 AT2(oPij, j, i, iPopulationSize) = AT2(oPij, i, j, iPopulationSize);
             }
         }
@@ -532,7 +554,7 @@ void ComputeJointCIP_CPS(const double* iPi,
             for (j = 1; j <= iPopulationSize; j = j + 1) {
                 if (j != i) {
                     if (AT2(oPij, i, j, iPopulationSize) < 0.0) {
-                        /* tie */
+                        /* identical pair */
                         m = m + 1;
                     } else {
                         /* different, accumulate the sum */
@@ -540,10 +562,13 @@ void ComputeJointCIP_CPS(const double* iPi,
                     }
                 }
             }
+            /* m is not zero */
             cc = (f * AT(iPi, i) - s) / (double) m;
             for (j = i + 1; j <= iPopulationSize; j = j + 1) {
                 if (AT2(oPij, i, j, iPopulationSize) < 0.0) {
+                    /* identical pair */
                     AT2(oPij, i, j, iPopulationSize) = cc;
+                    /* the matrix is symmetric */
                     AT2(oPij, j, i, iPopulationSize) = cc;
                 }
             }
@@ -585,9 +610,12 @@ void GenerateSampleIndicatorSequential_CPS(const long    iSampleSize,
     z = iSampleSize;
     for (i = 1; i <= iPopulationSize; i = i + 1) {
         if (i == iPopulationSize - z + 1) {
+            /* the drawing probability is 1 on the antidiagonal */
             AT(oSampleIndicator, i) = 1;
         } else {
+            /* an entry in the one-dimensional array iP */
             k = AT(iB, z) + i;
+            /* draw a random number uniformly distributed between 0 and 1 */
             e = RandomUniform(iStreamIndex);
             if (e < AT(iP, k)) {
                 AT(oSampleIndicator, i) = 1;
@@ -612,15 +640,15 @@ void GenerateSampleIndicatorSequential_CPS(const long    iSampleSize,
 }
 
 void ComputeInclusionProbabilitiesFromSizeVariable(const double* iSizeVariable,
-                                                     const long    iPopulationSize,
-                                                     const long    iSampleSize,
-                                                     long*         oLowerBound,
-                                                     long*         oUpperBound,
-                                                     long*         oActualPopulationSize,
-                                                     long*         oActualSampleSize,
-                                                     double*       oPi,
-                                                     long*         oIsAborted,
-                                                     long*         oErrorCode)
+                                                   const long    iPopulationSize,
+                                                   const long    iSampleSize,
+                                                   long*         oLowerBound,
+                                                   long*         oUpperBound,
+                                                   long*         oActualPopulationSize,
+                                                   long*         oActualSampleSize,
+                                                   double*       oPi,
+                                                   long*         oIsAborted,
+                                                   long*         oErrorCode)
 {
     long   i;
     long   lowerBound;
@@ -638,7 +666,7 @@ void ComputeInclusionProbabilitiesFromSizeVariable(const double* iSizeVariable,
         *oErrorCode = C_ErrNullPointer;
         return;
     }
-    if (iPopulationSize <= 0 || iSampleSize < 0 || iSampleSize > iPopulationSize) {
+    if (iPopulationSize <= 0 || iSampleSize <= 0 || iSampleSize > iPopulationSize) {
         *oErrorCode = C_ErrInvalidSize;
         return;
     }

@@ -25,7 +25,7 @@ long IsEqual(const double iA, const double iB, const double iEpsilon)
 
     epsilon = iEpsilon;
     if (epsilon <= 0.0) {
-        epsilon = C_PRECISION10;
+        epsilon = C_PRECISION_DEFAULT;
     }
 
     diff = fabs(iA - iB);
@@ -46,7 +46,7 @@ long IsZero(const double iValue, const double iEpsilon)
 
     epsilon = iEpsilon;
     if (epsilon <= 0.0) {
-        epsilon = C_PRECISION10;
+        epsilon = C_PRECISION_DEFAULT;
     }
 
     if (fabs(iValue) < epsilon) {
@@ -64,7 +64,7 @@ double Modulo(const double iNumerator, const double iDenominator, const double i
 
     epsilon = iEpsilon;
     if (epsilon <= 0.0) {
-        epsilon = C_PRECISION10;
+        epsilon = C_PRECISION_DEFAULT;
     }
 
     ratio = iNumerator / iDenominator;

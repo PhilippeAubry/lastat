@@ -16,6 +16,11 @@
  * None of this affects performance: an optimizing compiler produces
  * identical machine code regardless of which of these equivalent forms
  * is used.
+ *
+ * Parameter naming convention:
+ *   Parameter names are prefixed to indicate their passing mode:
+ *   "i" for input (IN), "o" for output (OUT), and "io" for
+ *   input/output (INOUT).
  * ---------------------------------------------------------------------------
  *
  * This module gathers general-purpose mathematical utility functions with
@@ -27,11 +32,10 @@
 #ifndef MATHEMATICS_H
 #define MATHEMATICS_H
 
-/* 1-based array access */
-#define AT(arr, i) ((arr)[(i) - 1])
+#include "common.h"
 
-/* Default equality tolerance. */
-#define C_PRECISION10 1e-10
+
+#define C_PRECISION_DEFAULT   C_PRECISION_10
 
 /* REQUIRE: none (defined for any long values)
    ENSURE:  return value = the smaller of iA and iB */
@@ -43,30 +47,30 @@ double MaxOfTwoDoubles(const double iA, const double iB);
 
 /* Tests whether iA and iB are equal within tolerance iEpsilon, using an
    absolute comparison first, then falling back to a relative comparison.
-   If iEpsilon <= 0, C_PRECISION10 is used in its place, so that callers
+   If iEpsilon <= 0, C_PRECISION_DEFAULT is used in its place, so that callers
    may pass 0 to request the default tolerance.
 
    REQUIRE: none
    ENSURE:  return value = 1 if |iA - iB| < epsilon
                              or |iA - iB| / max(|iA|, |iB|) < epsilon
-            (where epsilon = iEpsilon if iEpsilon > 0, else C_PRECISION10)
+            (where epsilon = iEpsilon if iEpsilon > 0, else C_PRECISION_DEFAULT)
             return value = 0 otherwise */
 long IsEqual(const double iA, const double iB, const double iEpsilon);
 
 /* Tests whether iValue is close enough to zero, within tolerance iEpsilon.
-   If iEpsilon <= 0, C_PRECISION10 is used in its place, so that callers
+   If iEpsilon <= 0, C_PRECISION_DEFAULT is used in its place, so that callers
    may pass 0 to request the default tolerance.
 
    REQUIRE: none
    ENSURE:  return value = 1 if |iValue| < epsilon
-            (where epsilon = iEpsilon if iEpsilon > 0, else C_PRECISION10)
+            (where epsilon = iEpsilon if iEpsilon > 0, else C_PRECISION_DEFAULT)
             return value = 0 otherwise */
 long IsZero(const double iValue, const double iEpsilon);
 
 /* Computes iNumerator modulo iDenominator, using truncation toward zero
    (not toward negative infinity). If the result is close enough to zero
    (within tolerance iEpsilon), 0 is returned exactly. If iEpsilon <= 0,
-   C_PRECISION10 is used in its place.
+   C_PRECISION_DEFAULT is used in its place.
 
    REQUIRE: iDenominator != 0
    ENSURE:  return value = iNumerator - trunc(iNumerator / iDenominator) * iDenominator,

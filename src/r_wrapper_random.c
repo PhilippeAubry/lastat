@@ -13,6 +13,7 @@
        .Call("R_InitializeRNGStream", streamIndex, seed)
    Called for its side effect (initializes the given stream); returns
    NULL invisibly. */
+
 SEXP R_InitializeRNGStream(SEXP streamIndex, SEXP seed)
 {
     long   iStreamIndex;
@@ -33,6 +34,7 @@ SEXP R_InitializeRNGStream(SEXP streamIndex, SEXP seed)
        .Call("R_InitializeRNGType", streamIndex, type)
    Called for its side effect (sets the generator type of the given
    stream); returns NULL invisibly. */
+
 SEXP R_InitializeRNGType(SEXP streamIndex, SEXP type)
 {
     long iStreamIndex;
@@ -52,6 +54,7 @@ SEXP R_InitializeRNGType(SEXP streamIndex, SEXP type)
 /* Called from R as:
        .Call("R_RandomUniform", streamIndex)
    Returns a numeric scalar. */
+
 SEXP R_RandomUniform(SEXP streamIndex)
 {
     long iStreamIndex;
@@ -69,6 +72,7 @@ SEXP R_RandomUniform(SEXP streamIndex)
    Returns a numeric vector of n draws. The loop runs in C rather than in
    R, since repeated .Call invocations from an R-level loop would carry
    significant overhead for a large n. */
+
 SEXP R_RandomUniformVector(SEXP streamIndex, SEXP n)
 {
     long    iStreamIndex;
@@ -99,6 +103,7 @@ SEXP R_RandomUniformVector(SEXP streamIndex, SEXP n)
 /* Called from R as:
        .Call("R_RandomIndex", upperBound, streamIndex)
    Returns an integer scalar in [1, upperBound]. */
+
 SEXP R_RandomIndex(SEXP upperBound, SEXP streamIndex)
 {
     long iUpperBound;

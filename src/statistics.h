@@ -16,22 +16,24 @@
  * None of this affects performance: an optimizing compiler produces
  * identical machine code regardless of which of these equivalent forms
  * is used.
+ *
+ * Parameter naming convention:
+ *   Parameter names are prefixed to indicate their passing mode:
+ *   "i" for input (IN), "o" for output (OUT), and "io" for
+ *   input/output (INOUT).
  * ---------------------------------------------------------------------------
  *
  * This module gathers computations on random variables (correlation,
- * and similar statistics), independent of any particular sampling
- * design.
+ * and similar statistics).
  */
 
 #ifndef STATISTICS_H
 #define STATISTICS_H
 
-/* 1-based array access */
-#define AT(arr, i) ((arr)[(i) - 1])
+#include "common.h"
 
 /* Computes the Pearson correlation coefficient between iX and iY, given
-   their means (precomputed by the caller, to avoid recomputing them on
-   repeated calls with the same data).
+   their means (precomputed by the caller).
 
    REQUIRE: iX != NULL, iY != NULL, both of size iVectorSize
             iVectorSize > 0
@@ -40,18 +42,20 @@
                 coefficient between iX and iY
             *oIsAborted == 1 => iX or iY has zero variance (the
                 correlation is undefined); return value is undefined */
+
 double PearsonCorrelation(const double* iX,
-                           const double* iY,
-                           const long    iVectorSize,
-                           const double  iMeanX,
-                           const double  iMeanY,
-                           long*         oIsAborted);
+                          const double* iY,
+                          const long    iVectorSize,
+                          const double  iMeanX,
+                          const double  iMeanY,
+                          long*         oIsAborted);
 
 /* Mean of iY over all iVectorSize entries.
 
    REQUIRE: iY != NULL, of size iVectorSize
             iVectorSize > 0
    ENSURE:  return value = mean of iY */
+
 double MeanOfVector(const double* iY, const long iVectorSize);
 
 /* Mean of iVector restricted to the entries where iIndicator is nonzero.
@@ -61,14 +65,13 @@ double MeanOfVector(const double* iY, const long iVectorSize);
    REQUIRE: iVector != NULL, iIndicator != NULL, both of size iVectorSize
    ENSURE:  return value = mean of iVector(i) over the entries where
                 iIndicator(i) != 0, or 0 in the degenerate cases above */
+
 double MeanOfVectorConditional(const double* iVector,
-                                const long*   iIndicator,
-                                const long    iVectorSize);
+                               const long*   iIndicator,
+                               const long    iVectorSize);
 
 /* Point-biserial correlation between a binary indicator iX (0/1) and a
-   variable iY, given the mean of iY precomputed by the caller (iMeanY),
-   following the same efficiency-oriented convention as
-   PearsonCorrelation.
+   variable iY, given the mean of iY precomputed by the caller (iMeanY).
 
    REQUIRE: iX != NULL, iY != NULL, both of size iVectorSize
             iVectorSize > 0
@@ -78,11 +81,12 @@ double MeanOfVectorConditional(const double* iVector,
             *oIsAborted == 1  => iX is constant (all 0 or all 1), or iY
                 has zero variance (the correlation is undefined); return
                 value is undefined */
+
 double PointBiserialCorrelation(const long*   iX,
-                                 const double* iY,
-                                 const long    iVectorSize,
-                                 const double  iMeanY,
-                                 long*         oIsAborted);
+                                const double* iY,
+                                const long    iVectorSize,
+                                const double  iMeanY,
+                                long*         oIsAborted);
 
 /* Sample mean of iY over the drawn units, matching the StatisticFunction
    signature (see monte_carlo.h) so it can be used directly with
@@ -92,14 +96,16 @@ double PointBiserialCorrelation(const long*   iX,
    REQUIRE: iUserData != NULL, castable to (const double*) of size
                 iPopulationSize
    ENSURE:  return value = mean of iY(i) over the drawn units */
+
 double SampleMean(const long* iSampleIndicator,
-                   const long  iPopulationSize,
-                   void*       iUserData);
+                  const long  iPopulationSize,
+                  void*       iUserData);
 
 /* Context for RIy (point-biserial correlation between the sample
    indicator and a population variable y), holding everything that can
    be precomputed once, outside the Monte Carlo loop, since it does not
    depend on which sample was drawn. */
+
 typedef struct {
     const double* y;
     double        meanY;
@@ -117,11 +123,12 @@ typedef struct {
    ENSURE:  *oIsAborted == 0 => *oContext ready to be passed as iUserData to RIy
             *oIsAborted == 1 => iY has zero variance over the population
                 (the correlation is undefined); *oContext is undefined */
+
 void BuildRIyContext(const double* iY,
-                      const long    iPopulationSize,
-                      const long    iSampleSize,
-                      RIyContext*   oContext,
-                      long*         oIsAborted);
+                     const long    iPopulationSize,
+                     const long    iSampleSize,
+                     RIyContext*   oContext,
+                     long*         oIsAborted);
 
 /* Point-biserial correlation between the sample indicator and the
    population variable held in the RIyContext pointed to by iUserData
@@ -132,6 +139,7 @@ void BuildRIyContext(const double* iY,
                 BuildRIyContext for this same iPopulationSize
    ENSURE:  return value = point-biserial correlation between the drawn
                 sample indicator and the population variable y */
+
 double RIy(const long* iSampleIndicator,
            const long  iPopulationSize,
            void*       iUserData);

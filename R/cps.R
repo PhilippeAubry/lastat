@@ -1,17 +1,16 @@
-
 # ---------------------------------------------------------------------------
-# Drawing probabilities table (sequential CPS algorithm)
+# Drawing probabilities
 # ---------------------------------------------------------------------------
 
-#' Drawing probabilities table for the sequential CPS algorithm
+#' Drawing probabilities for the sequential CPS algorithm
 #'
 #' @description
 #' Computes the table of column bounds and drawing probabilities used by
 #' the sequential conditional Poisson sampling algorithm, from a vector
-#' of weights.
+#' of odds. Numerically robust version.
 #'
 #' @param n Sample size (Integer/Numeric)
-#' @param w Vector of weights; its length gives the population size
+#' @param w Vector of odds; its length gives the population size
 #'   (Numeric vector, all values strictly positive)
 #'
 #' @return A list with elements \code{b} (Integer vector of column bounds)
@@ -46,18 +45,19 @@ compute.drawingprobabilities.cps <- function(n, w) {
 
 
 # ---------------------------------------------------------------------------
-# CIP from an existing drawing probabilities table
+# CIP from drawing probabilities
 # ---------------------------------------------------------------------------
 
-#' Conditional inclusion probabilities from a drawing probabilities table
+#' Conditional inclusion probabilities from drawing probabilities computed for
+#' the sequential CPS algorithm
 #'
 #' @description
 #' Computes the conditional inclusion probability (CIP) of each
 #' population unit from the table of column bounds and drawing
 #' probabilities produced by \code{\link{compute.drawingprobabilities.cps}}.
 #'
-#' @param n Sample size used to build the table (Integer/Numeric)
-#' @param N Population size used to build the table (Integer/Numeric)
+#' @param n Sample size (Integer/Numeric)
+#' @param N Population size (Integer/Numeric)
 #' @param b Column bounds (Integer vector, as returned by
 #'   \code{\link{compute.drawingprobabilities.cps}})
 #' @param p Drawing probabilities (Numeric vector, as returned by
@@ -91,19 +91,19 @@ compute.cip.from.drawingprobabilities.cps <- function(n, N, b, p) {
 
 
 # ---------------------------------------------------------------------------
-# CIP directly from weights
+# Conditional inclusion probabilities (CIP) from odds
 # ---------------------------------------------------------------------------
 
-#' Conditional inclusion probabilities from weights
+#' Conditional inclusion probabilities (CIP) from odds under conditional
+#' Poisson sampling
 #'
 #' @description
 #' Computes the conditional inclusion probability (CIP) of each
-#' population unit directly from a vector of weights, under the
-#' sequential conditional Poisson sampling design (chains
+#' population unit from the vector of odds (chains
 #' \code{\link{compute.drawingprobabilities.cps}} and
 #' \code{\link{compute.cip.from.drawingprobabilities.cps}} internally).
 #'
-#' @param w Vector of weights; its length gives the population size
+#' @param w Vector of odds; its length gives the population size
 #'   (Numeric vector, all values strictly positive)
 #' @param n Sample size (Integer/Numeric)
 #' @param epsilon Tolerance used for internal consistency checks. If
@@ -142,16 +142,16 @@ compute.cip.cps <- function(w, n, epsilon = 0) {
 
 
 # ---------------------------------------------------------------------------
-# UIP (target working parameter)
+# Unconditional inclusion probabilities (UIP)
 # ---------------------------------------------------------------------------
 
-#' Target working parameter (UIP) for a given target CIP
+#' Unconditional inclusion probabilities (UIP) for a given target CIP-vector
+#' under conditional Poisson sampling
 #'
 #' @description
-#' Computes, by fixed-point iteration, the working parameter
-#' (\eqn{\tilde\pi}, "UIP") such that using it as sampling weights under
-#' the sequential conditional Poisson sampling design achieves the target
-#' conditional inclusion probabilities \code{pi}.
+#' Computes, by fixed-point iteration, the unconditional inclusion probabilities
+#' (\eqn{\tilde\pi}, "UIP") corresponding to the target conditional inclusion
+#'  probabilities (\eqn{\pi}, "CIP").
 #'
 #' @param pi Target conditional inclusion probabilities, summing to
 #'   \code{n} (Numeric vector)
@@ -207,16 +207,16 @@ compute.uip.cps <- function(pi, n, criterion = criterion.sae, epsilon = 0) {
 # Joint inclusion probabilities
 # ---------------------------------------------------------------------------
 
-#' Joint inclusion probabilities
+#' Joint inclusion probabilities under conditional Poisson sampling
 #'
 #' @description
 #' Computes the matrix of joint inclusion probabilities from the
-#' conditional inclusion probabilities and the weights, using the
-#' Hajek-type approximation formula for conditional Poisson sampling.
+#' conditional inclusion probabilities and the odds
+#' under conditional Poisson sampling
 #'
 #' @param pi Conditional inclusion probabilities, consistent with \code{w}
 #'   (Numeric vector)
-#' @param w Vector of weights (Numeric vector, same length as \code{pi})
+#' @param w Vector of odds (Numeric vector, same length as \code{pi})
 #' @param n Sample size (Integer/Numeric)
 #'
 #' @return An \code{N x N} numeric matrix, where \code{N = length(pi)}.
@@ -227,7 +227,7 @@ compute.uip.cps <- function(pi, n, criterion = criterion.sae, epsilon = 0) {
 #' unequal probabilities and without replacement. MethodsX 16, 103780.
 #' Algorithm 14.
 #' @export
-compute.jointcip.cps <- function(pi, w, n) {
+compute.inclusionmatrix.cps <- function(pi, w, n) {
 
   func_name <- deparse(sys.call()[[1]])
 
@@ -258,7 +258,7 @@ compute.jointcip.cps <- function(pi, w, n) {
 #'
 #' @description
 #' Draws one sample indicator vector using the sequential conditional
-#' Poisson sampling algorithm, from a drawing probabilities table
+#' Poisson sampling algorithm, from the drawing probabilities
 #' produced by \code{\link{compute.drawingprobabilities.cps}}.
 #'
 #' @param n Sample size (Integer/Numeric)
@@ -271,8 +271,8 @@ compute.jointcip.cps <- function(pi, w, n) {
 #'   \code{\link{rng.initialize.stream}}.
 #'
 #' @return A list with elements \code{sampleIndicator} (Logical vector of
-#'   length \code{N}) and \code{count} (Integer, the population index at
-#'   which the full sample was reached).
+#'   length \code{N}) and \code{count} (Integer, the number of iterations
+#'   required to obtain the sample).
 #'
 #' @references
 #' Aubry, P., 2026. On the implementation of maximum entropy sampling with
@@ -320,14 +320,15 @@ generate.sampleindicator.cps <- function(n, N, b, p, stream.index) {
 #' @param b Column bounds (Integer vector)
 #' @param p Drawing probabilities (Numeric vector)
 #' @param stream.index Index of the random stream to draw from, between 1
-#'   and 10 (Integer). The stream must have been initialized beforehand.
+#'   and 10 (Integer). The stream must have been initialized beforehand
+#'   (use \code{\link{rng.initialize.type}} and \code{\link{rng.initialize.stream}}).
 #' @param number.of.replications Number of Monte Carlo replications
 #'   (Integer/Numeric)
 #'
 #' @return An \code{N x N} numeric matrix of estimated joint inclusion
 #'   probabilities.
 #' @export
-montecarlo.jointinclusion.matrix.cps <- function(n, N, b, p, stream.index, number.of.replications) {
+montecarlo.inclusionmatrix.cps <- function(n, N, b, p, stream.index, number.of.replications) {
 
   func_name <- deparse(sys.call()[[1]])
 
@@ -368,7 +369,7 @@ montecarlo.jointinclusion.matrix.cps <- function(n, N, b, p, stream.index, numbe
 #' point-biserial correlation between the sample indicator and a
 #' population variable \code{y}, under the sequential CPS algorithm. The
 #' full replication loop runs in C for efficiency; only the vector of
-#' \eqn{R_{Iy}} values is returned, not the individual draws.
+#' \eqn{R_{Iy}} values is returned.
 #'
 #' @param n Sample size (Integer/Numeric)
 #' @param N Population size (Integer/Numeric)
@@ -377,7 +378,8 @@ montecarlo.jointinclusion.matrix.cps <- function(n, N, b, p, stream.index, numbe
 #' @param y Population variable of interest, of length \code{N} (Numeric
 #'   vector, non-constant)
 #' @param stream.index Index of the random stream to draw from, between 1
-#'   and 10 (Integer). The stream must have been initialized beforehand.
+#'   and 10 (Integer). The stream must have been initialized beforehand
+#'   (use \code{\link{rng.initialize.type}} and \code{\link{rng.initialize.stream}}).
 #' @param number.of.replications Number of Monte Carlo replications
 #'   (Integer/Numeric)
 #'

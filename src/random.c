@@ -4,6 +4,7 @@
 
 /* definitions of the per-stream state declared extern in random.h;
    static storage duration means these are zero-initialized automatically */
+
 long   G_RNGType[C_NumberOfRNGStreams + 1];
 long   G_RNGSeed[C_NumberOfRNGStreams + 1];
 double G_Seed[C_NumberOfRNGStreams + 1];
@@ -111,7 +112,7 @@ void InitializeRNGMRG32k3a(const double iSeed,
 
 void InitializeRNGStream(const long iStreamIndex, const double iSeed)
 {
-    /* audit-only value, not used elsewhere by the generator itself */
+
     AT(G_RNGSeed, iStreamIndex) = (long) iSeed;
 
     switch (AT(G_RNGType, iStreamIndex)) {
@@ -128,8 +129,7 @@ void InitializeRNGStream(const long iStreamIndex, const double iSeed)
                                   &AT(G_s22_MRG32k3a, iStreamIndex));
             break;
         default:
-            /* generator type not yet configured: fall back to the
-               default generator */
+            /* fall back to the default generator */
             AT(G_Seed, iStreamIndex) = iSeed;
             AT(G_RNGType, iStreamIndex) = C_RNG_Default;
             break;
@@ -147,6 +147,7 @@ double RandomUniform(const long iStreamIndex)
 
     /* if the type matches neither case below, the function returns 0.0;
        see the note in random.h */
+
     result = 0.0;
 
     switch (AT(G_RNGType, iStreamIndex)) {
@@ -186,7 +187,7 @@ void MemorizeRNGStream(const long iStreamIndex)
             AT(G_Memory_s22_MRG32k3a, iStreamIndex) = AT(G_s22_MRG32k3a, iStreamIndex);
             break;
         default:
-            /* generator type not configured */
+            /* fall back to the default generator */
             AT(G_Memory_Seed, iStreamIndex) = AT(G_Seed, iStreamIndex);
             break;
     }
@@ -207,6 +208,7 @@ void GetRNGStream(double* oSeed, const long iStreamIndex)
             AT(oSeed, 6) = AT(G_s22_MRG32k3a, iStreamIndex);
             break;
         default:
+         	/* fall back to the default generator */
             AT(oSeed, 1) = AT(G_Seed, iStreamIndex);
             break;
     }
@@ -247,6 +249,7 @@ void RecallRNGStream(const long iStreamIndex)
             AT(G_s22_MRG32k3a, iStreamIndex) = AT(G_Memory_s22_MRG32k3a, iStreamIndex);
             break;
         default:
+            /* fall back to the default generator */
             AT(G_Seed, iStreamIndex) = AT(G_Memory_Seed, iStreamIndex);
             break;
     }
@@ -267,6 +270,7 @@ void StockRNGStream(const long iStreamIndex)
             AT(G_Stock_s22_MRG32k3a, iStreamIndex) = AT(G_Memory_s22_MRG32k3a, iStreamIndex);
             break;
         default:
+            /* fall back to the default generator */
             AT(G_Stock_Seed, iStreamIndex) = AT(G_Memory_Seed, iStreamIndex);
             break;
     }
@@ -287,6 +291,7 @@ void TransferRNGStream(const long iStreamIndex)
             AT(G_s22_MRG32k3a, iStreamIndex) = AT(G_Stock_s22_MRG32k3a, iStreamIndex);
             break;
         default:
+            /* fall back to the default generator */
             AT(G_Seed, iStreamIndex) = AT(G_Stock_Seed, iStreamIndex);
             break;
     }

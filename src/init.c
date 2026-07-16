@@ -12,6 +12,7 @@
 
 /* declarations of the R-facing wrapper functions */
 extern SEXP R_StoppingCriterion(SEXP x, SEXP y, SEXP criterion);
+extern SEXP R_GetConstants(void);
 
 extern SEXP R_ComputeDrawingProbabilitiesRobust_CPS(SEXP n, SEXP w);
 extern SEXP R_ComputeCIPFromDrawingProbabilities_CPS(SEXP pn, SEXP gN, SEXP b, SEXP p);
@@ -39,6 +40,7 @@ extern SEXP R_RandomIndex(SEXP upperBound, SEXP streamIndex);
 
 static const R_CallMethodDef CallEntries[] = {
     {"R_StoppingCriterion",                             (DL_FUNC) &R_StoppingCriterion,                             3},
+    {"R_GetConstants",                                   (DL_FUNC) &R_GetConstants,                                   0},
     {"R_ComputeDrawingProbabilitiesRobust_CPS",              (DL_FUNC) &R_ComputeDrawingProbabilitiesRobust_CPS,              2},
     {"R_ComputeCIPFromDrawingProbabilities_CPS",             (DL_FUNC) &R_ComputeCIPFromDrawingProbabilities_CPS,             4},
     {"R_ComputeCIP_CPS",                                     (DL_FUNC) &R_ComputeCIP_CPS,                                     3},
