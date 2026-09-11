@@ -8,15 +8,19 @@
 #include "memory.h"
 
 long CardinalityOfDrawingProbabilitiesTable(const long iSampleSize,
-                                             const long iPopulationSize,
-                                             long*      oErrorCode)
+                                            const long iPopulationSize,
+                                            long*      oErrorCode)
 {
     if (oErrorCode == NULL) {
         return 0;
     }
-    if (iSampleSize <= 0 || iPopulationSize <= 0 || iSampleSize > iPopulationSize) {
-        *oErrorCode = C_ErrInvalidSize;
-        return 0;
+    if (iPopulationSize < 2) {
+        *oErrorCode = C_ErrInvalidPopulationSize;
+        return -1;
+    }
+    if (iSampleSize < 1 || iSampleSize > iPopulationSize) {
+        *oErrorCode = C_ErrInvalidSampleSize;
+        return -1;
     }
 
     *oErrorCode = C_OK;
@@ -24,11 +28,11 @@ long CardinalityOfDrawingProbabilitiesTable(const long iSampleSize,
 }
 
 void ComputeDrawingProbabilitiesRobust_CPS(const long    iSampleSize,
-                                        const long    iPopulationSize,
-                                        const double* iW,
-                                        long*         oB,
-                                        double*       oP,
-                                        long*         oErrorCode)
+                                           const long    iPopulationSize,
+                                           const double* iW,
+                                           long*         oB,
+                                           double*       oP,
+                                           long*         oErrorCode)
 {
     long    i;
     long    z;
@@ -50,8 +54,12 @@ void ComputeDrawingProbabilitiesRobust_CPS(const long    iSampleSize,
         *oErrorCode = C_ErrNullPointer;
         return;
     }
-    if (iSampleSize <= 0 || iPopulationSize <= 0 || iSampleSize > iPopulationSize) {
-        *oErrorCode = C_ErrInvalidSize;
+    if (iPopulationSize < 2) {
+        *oErrorCode = C_ErrInvalidPopulationSize;
+        return;
+    }
+    if (iSampleSize < 1 || iSampleSize > iPopulationSize) {
+        *oErrorCode = C_ErrInvalidSampleSize;
         return;
     }
 
@@ -72,7 +80,7 @@ void ComputeDrawingProbabilitiesRobust_CPS(const long    iSampleSize,
     /* log of the odds, with a validity check since Log requires a
        strictly positive argument */
     for (i = 1; i <= iPopulationSize; i = i + 1) {
-        if (AT(iW, i) <= 0.0) {
+        if (AT(iW, i) < 1.0) {
             FreeVectorOfDouble(&log_w);
             *oErrorCode = C_ErrInvalidOdd;
             return;
@@ -167,8 +175,12 @@ void ComputeCIPFromDrawingProbabilities_CPS(const long    iSampleSize,
         *oErrorCode = C_ErrNullPointer;
         return;
     }
-    if (iSampleSize <= 0 || iPopulationSize <= 0 || iSampleSize > iPopulationSize) {
-        *oErrorCode = C_ErrInvalidSize;
+    if (iPopulationSize < 2) {
+        *oErrorCode = C_ErrInvalidPopulationSize;
+        return;
+    }
+    if (iSampleSize < 1 || iSampleSize > iPopulationSize) {
+        *oErrorCode = C_ErrInvalidSampleSize;
         return;
     }
 
@@ -246,8 +258,12 @@ void ComputeCIP_CPS(const double* iW,
         *oErrorCode = C_ErrNullPointer;
         return;
     }
-    if (iPopulationSize <= 0 || iSampleSize <= 0 || iSampleSize > iPopulationSize) {
-        *oErrorCode = C_ErrInvalidSize;
+    if (iPopulationSize < 2) {
+        *oErrorCode = C_ErrInvalidPopulationSize;
+        return;
+    }
+    if (iSampleSize < 1 || iSampleSize > iPopulationSize) {
+        *oErrorCode = C_ErrInvalidSampleSize;
         return;
     }
 
@@ -347,8 +363,12 @@ void ComputeUIP_CPS(const double* iPi,
         *oErrorCode = C_ErrNullPointer;
         return;
     }
-    if (iPopulationSize <= 0 || iSampleSize <= 0 || iSampleSize > iPopulationSize) {
-        *oErrorCode = C_ErrInvalidSize;
+    if (iPopulationSize < 2) {
+        *oErrorCode = C_ErrInvalidPopulationSize;
+        return;
+    }
+    if (iSampleSize < 1 || iSampleSize > iPopulationSize) {
+        *oErrorCode = C_ErrInvalidSampleSize;
         return;
     }
 
@@ -503,8 +523,12 @@ void ComputeJointCIP_CPS(const double* iPi,
         *oErrorCode = C_ErrNullPointer;
         return;
     }
-    if (iPopulationSize <= 0 || iSampleSize <= 0) {
-        *oErrorCode = C_ErrInvalidSize;
+    if (iPopulationSize < 2) {
+        *oErrorCode = C_ErrInvalidPopulationSize;
+        return;
+    }
+    if (iSampleSize < 1 || iSampleSize > iPopulationSize) {
+        *oErrorCode = C_ErrInvalidSampleSize;
         return;
     }
 
@@ -600,8 +624,12 @@ void GenerateSampleIndicatorSequential_CPS(const long    iSampleSize,
         *oErrorCode = C_ErrNullPointer;
         return;
     }
-    if (iSampleSize <= 0 || iPopulationSize <= 0 || iSampleSize > iPopulationSize) {
-        *oErrorCode = C_ErrInvalidSize;
+    if (iPopulationSize < 2) {
+        *oErrorCode = C_ErrInvalidPopulationSize;
+        return;
+    }
+    if (iSampleSize < 1 || iSampleSize > iPopulationSize) {
+        *oErrorCode = C_ErrInvalidSampleSize;
         return;
     }
 
@@ -666,8 +694,12 @@ void ComputeInclusionProbabilitiesFromSizeVariable(const double* iSizeVariable,
         *oErrorCode = C_ErrNullPointer;
         return;
     }
-    if (iPopulationSize <= 0 || iSampleSize <= 0 || iSampleSize > iPopulationSize) {
-        *oErrorCode = C_ErrInvalidSize;
+    if (iPopulationSize < 2) {
+        *oErrorCode = C_ErrInvalidPopulationSize;
+        return;
+    }
+    if (iSampleSize < 1 || iSampleSize > iPopulationSize) {
+        *oErrorCode = C_ErrInvalidSampleSize;
         return;
     }
 
@@ -731,11 +763,11 @@ void ComputeInclusionProbabilitiesFromSizeVariable(const double* iSizeVariable,
 }
 
 double SamplingVarianceMean(const long    iSampleSize,
-                             const long    iPopulationSize,
-                             const double* iY,
-                             const double* iPik,
-                             const double* iPikl,
-                             long*         oErrorCode)
+                            const long    iPopulationSize,
+                            const double* iY,
+                            const double* iPik,
+                            const double* iPikl,
+                            long*         oErrorCode)
 {
     long   i;
     long   j;
@@ -747,11 +779,15 @@ double SamplingVarianceMean(const long    iSampleSize,
     }
     if (iY == NULL || iPik == NULL || iPikl == NULL) {
         *oErrorCode = C_ErrNullPointer;
-        return 0.0;
+        return NAN;
     }
-    if (iSampleSize <= 0 || iPopulationSize <= 1) {
-        *oErrorCode = C_ErrInvalidSize;
-        return 0.0;
+    if (iPopulationSize < 2) {
+        *oErrorCode = C_ErrInvalidPopulationSize;
+        return NAN;
+    }
+    if (iSampleSize < 1 || iSampleSize > iPopulationSize) {
+        *oErrorCode = C_ErrInvalidSampleSize;
+        return NAN;
     }
 
     sum = 0.0;
@@ -765,3 +801,903 @@ double SamplingVarianceMean(const long    iSampleSize,
     *oErrorCode = C_OK;
     return sum / ((double) iSampleSize * (double) iSampleSize);
 }
+
+/* Validates iSampleSize (if provided), iBeta2, iCV0 (if provided) and
+   iMu2 (if provided) against their shared REQUIRE domain for
+   infinite-population (IID) formulas.
+   REQUIRE: iSampleSize == NULL, or *iSampleSize >= 2
+            iBeta2 >= 1
+            iCV0 == NULL, or *iCV0 > 0
+            iMu2 == NULL, or *iMu2 > 0
+   ENSURE:  *oErrorCode == C_OK if all the above hold, else the first
+                   violated constraint's error code
+                   (C_ErrInvalidSampleSize, C_ErrInvalidKurtosis,
+                   C_ErrInvalidCV, or C_ErrInvalidMu2) */
+
+/* last updated : 2026-09-03 */
+
+static void CheckDomain_IID(const double* iSampleSize,
+                            const double  iBeta2,
+                            const double* iCV0,
+                            const double* iMu2,
+                            long*         oErrorCode)
+{
+    if (oErrorCode == NULL) {
+        return;
+    }
+    if (iSampleSize != NULL) {
+        if (*iSampleSize < 2.0) {
+            *oErrorCode = C_ErrInvalidSampleSize;
+            return;
+        }
+    }
+    if (iBeta2 < 1.0) {
+        *oErrorCode = C_ErrInvalidKurtosis;
+        return;
+    }
+    if (iCV0 != NULL) {
+        if (*iCV0 <= 0.0) {
+            *oErrorCode = C_ErrInvalidCV;
+            return;
+        }
+    }
+    if (iMu2 != NULL) {
+        if (*iMu2 <= 0.0) {
+            *oErrorCode = C_ErrInvalidMu2;
+            return;
+        }
+    }
+    *oErrorCode = C_OK;
+}
+
+/* Validates iPopulationSize, iSampleSize (if provided), iKurtosis, iCV0
+   (if provided) and iMu2 (if provided) against their shared REQUIRE
+   domain for finite-population SRSWR/SRSWOR formulas,
+   finite-population framework or superpopulation framework.
+
+   The upper bound on sampleSize (iSampleSize <= iPopulationSize)
+   applies only under SRSWOR (iCodeSamplingMethod == C_SRSWOR) and
+   only when iSampleSize is provided; under SRSWR, sampling with
+   replacement, no such bound exists.
+
+   The upper bound on kurtosis (iKurtosis <= b2Max, the maximum kurtosis
+   attainable by a finite population of size iPopulationSize) applies
+   only under the finite-population framework
+   (iCodeFramework == C_FinitePopulationFramework); under the
+   superpopulation framework, only iKurtosis >= 1 is required.
+
+   REQUIRE: iPopulationSize >= 4 (integer)
+            iSampleSize == NULL, or *iSampleSize >= 2
+            (iCodeSamplingMethod == C_SRSWOR and iSampleSize != NULL)
+                   => *iSampleSize <= iPopulationSize
+            iCodeFramework == C_FinitePopulationFramework =>
+                   1 <= iKurtosis <= (iPopulationSize^2 - 3*iPopulationSize + 3) / (iPopulationSize - 1)
+            iCodeFramework != C_FinitePopulationFramework => iKurtosis >= 1
+            iCV0 == NULL, or *iCV0 > 0
+            iMu2 == NULL, or *iMu2 > 0
+   ENSURE:  *oErrorCode == C_OK if all the above hold, else the first
+                   violated constraint's error code
+                   (C_ErrInvalidPopulationSize, C_ErrInvalidSampleSize,
+                   C_ErrInvalidKurtosis, C_ErrInvalidCV, or
+                   C_ErrInvalidMu2) */
+
+/* last updated : 2026-09-03 */
+
+static void CheckDomain_FinitePopulation(const double  iPopulationSize,
+                                         const double* iSampleSize,
+                                         const double  iKurtosis,
+                                         const double* iCV0,
+                                         const double* iMu2,
+                                         const long    iCodeSamplingMethod,
+                                         const long    iCodeFramework,
+                                         long*         oErrorCode)
+{
+    double b2Max;
+
+    if (oErrorCode == NULL) {
+        return;
+    }
+    if (iPopulationSize != floor(iPopulationSize) || iPopulationSize < 4.0) {
+        *oErrorCode = C_ErrInvalidPopulationSize;
+        return;
+    }
+    if (iSampleSize != NULL) {
+        if (*iSampleSize < 2.0) {
+            *oErrorCode = C_ErrInvalidSampleSize;
+            return;
+        }
+        if (iCodeSamplingMethod == C_SRSWOR) {
+            if (*iSampleSize > iPopulationSize) {
+                *oErrorCode = C_ErrInvalidSampleSize;
+                return;
+            }
+        }
+    }
+
+    if (iCodeFramework == C_FinitePopulationFramework) {
+        b2Max = (iPopulationSize * iPopulationSize - 3.0 * iPopulationSize + 3.0) / (iPopulationSize - 1.0);
+        if (iKurtosis < 1.0 || iKurtosis > b2Max) {
+            *oErrorCode = C_ErrInvalidKurtosis;
+            return;
+        }
+    } else {
+        if (iKurtosis < 1.0) {
+            *oErrorCode = C_ErrInvalidKurtosis;
+            return;
+        }
+    }
+
+    if (iCV0 != NULL) {
+        if (*iCV0 <= 0.0) {
+            *oErrorCode = C_ErrInvalidCV;
+            return;
+        }
+    }
+
+    if (iMu2 != NULL) {
+        if (*iMu2 <= 0.0) {
+            *oErrorCode = C_ErrInvalidMu2;
+            return;
+        }
+    }
+
+    *oErrorCode = C_OK;
+}
+
+/* REFERENCES
+   Aubry, P., 2026. On the sample size determination for population
+   variance estimation. Communications in Statistics - Simulation and
+   Computation.
+   Eq. 2 */
+
+/* last updated : 2026-09-03 */
+
+double VarS2_IID(const double iSampleSize,
+                 const double iBeta2,
+                 const double iMu2,
+                 long*        oErrorCode)
+{
+
+    if (oErrorCode == NULL) {
+        return NAN;
+    }
+
+    CheckDomain_IID(&iSampleSize, iBeta2, NULL, &iMu2, oErrorCode);
+
+    if (*oErrorCode != C_OK) {
+       return NAN;
+    }
+
+    return (1.0 / iSampleSize) * (iBeta2 - (iSampleSize - 3.0) / (iSampleSize - 1.0)) * iMu2 * iMu2;
+}
+
+/* REFERENCES
+   Aubry, P., 2026. On the sample size determination for population
+   variance estimation. Communications in Statistics - Simulation and
+   Computation.
+   Eq. 3 */
+
+/* last updated : 2026-09-03 */
+
+double CV_S2_IID(const double iSampleSize,
+                  const double iBeta2,
+                  long*        oErrorCode)
+{
+    double relVar;
+
+    if (oErrorCode == NULL) {
+        return NAN;
+    }
+
+    CheckDomain_IID(&iSampleSize, iBeta2, NULL, NULL, oErrorCode);
+
+    if (*oErrorCode != C_OK) {
+       return NAN;
+    }
+
+    relVar = (1.0 / iSampleSize) * (iBeta2 - (iSampleSize - 3.0) / (iSampleSize - 1.0));
+
+    return sqrt(relVar);
+}
+
+/* REFERENCES
+   Aubry, P., 2026. On the sample size determination for population
+   variance estimation. Communications in Statistics - Simulation and
+   Computation.
+   Eq. 4 */
+
+/* last updated : 2026-09-03 */
+
+double SampleSizeVarQuadraticSolver_IID(const double iBeta2,
+                                        const double iCV0,
+                                        const double iEpsilon,
+                                        long*        oErrorCode)
+{
+    double a, b, c;
+    double cv02;
+    double x1, x2;
+    long numberOfSolutions;
+
+    if (oErrorCode == NULL) {
+        return NAN;
+    }
+
+    CheckDomain_IID(NULL, iBeta2, &iCV0, NULL, oErrorCode);
+
+    if (*oErrorCode != C_OK) {
+        return NAN;
+    }
+
+    cv02 = iCV0 * iCV0;
+    a = 1.0;
+    b = -(1.0 + (iBeta2 - 1.0) / cv02);
+    c = (iBeta2 - 3.0) / cv02;
+
+    SolveQuadratic(a, b, c, C_QuadraticSolverDefault, iEpsilon, &x1, &x2, &numberOfSolutions);
+
+    return x2;
+}
+
+/* REFERENCES
+   Aubry, P., 2026. On the sample size determination for population
+   variance estimation. Communications in Statistics - Simulation and
+   Computation.
+   Eq. 5 */
+
+/* last updated : 2026-09-03 */
+
+double VarS2_SRSWR(const double iPopulationSize,
+	               const double iSampleSize,
+                   const double iB2,
+                   const double iMu2,
+                   long*        oErrorCode)
+{
+    if (oErrorCode == NULL) {
+        return NAN;
+    }
+
+	CheckDomain_FinitePopulation(iPopulationSize, &iSampleSize, iB2, NULL, &iMu2, C_SRSWR, C_FinitePopulationFramework, oErrorCode);
+
+    if (*oErrorCode != C_OK) {
+       return NAN;
+    }
+
+    return (1.0 / iSampleSize) * (iB2 - (iSampleSize - 3.0) / (iSampleSize - 1.0)) * iMu2 * iMu2;
+}
+
+/* REFERENCES
+   Aubry, P., 2026. On the sample size determination for population
+   variance estimation. Communications in Statistics - Simulation and
+   Computation.
+   Eq. 6 */
+
+/* last updated : 2026-09-03 */
+
+double CV_S2_SRSWR(const double iPopulationSize,
+                    const double iSampleSize,
+                    const double iB2,
+                    long*        oErrorCode)
+{
+    double aux;
+    double relVar;
+
+    if (oErrorCode == NULL) {
+        return NAN;
+    }
+
+	CheckDomain_FinitePopulation(iPopulationSize, &iSampleSize, iB2, NULL, NULL, C_SRSWR, C_FinitePopulationFramework, oErrorCode);
+
+    if (*oErrorCode != C_OK) {
+       return NAN;
+    }
+
+	aux = (iPopulationSize - 1.0) / iPopulationSize;
+    relVar = (1.0 / iSampleSize) * aux * aux * (iB2 - (iSampleSize - 3.0) / (iSampleSize - 1.0));
+
+    return sqrt(relVar);
+}
+
+/* REFERENCES
+   Aubry, P., 2026. On the sample size determination for population
+   variance estimation. Communications in Statistics - Simulation and
+   Computation.
+   Eq. 7 */
+
+/* last updated : 2026-09-03 */
+
+double SampleSizeVarQuadraticSolver_SRSWR(const double iPopulationSize,
+                                          const double iB2,
+                                          const double iCV0,
+                                          const double iEpsilon,
+                                          long*        oErrorCode)
+{
+    double a, b, c;
+    double cv02;
+    double aux;
+    double x1, x2;
+    long numberOfSolutions;
+
+    if (oErrorCode == NULL) {
+        return NAN;
+    }
+
+    CheckDomain_FinitePopulation(iPopulationSize, NULL, iB2, &iCV0, NULL, C_SRSWR, C_FinitePopulationFramework, oErrorCode);
+
+    if (*oErrorCode != C_OK) {
+       return NAN;
+    }
+
+    cv02 = iCV0 * iCV0;
+    aux = (iPopulationSize - 1.0) / iPopulationSize;
+    aux = aux * aux;
+    a = 1.0;
+    b = -(1.0 + aux * (iB2 - 1.0) / cv02);
+    c = aux * (iB2 - 3.0) / cv02;
+
+    SolveQuadratic(a, b, c, C_QuadraticSolverDefault, iEpsilon, &x1, &x2, &numberOfSolutions);
+
+    return x2;
+}
+
+/* REFERENCES
+   Aubry, P., 2026. On the sample size determination for population
+   variance estimation. Communications in Statistics - Simulation and
+   Computation.
+   Eq. 8 */
+
+/* last updated : 2026-09-03 */
+
+double VarS2_SRSWOR(const double iPopulationSize,
+                    const double iSampleSize,
+                    const double iB2,
+                    const double iMu2,
+                    long*        oErrorCode)
+{
+    double aux;
+    double c1, c2;
+    double num, deno;
+
+    if (oErrorCode == NULL) {
+        return NAN;
+    }
+
+	CheckDomain_FinitePopulation(iPopulationSize, &iSampleSize, iB2, NULL, &iMu2, C_SRSWOR, C_FinitePopulationFramework, oErrorCode);
+
+    if (*oErrorCode != C_OK) {
+       return NAN;
+    }
+
+    c1 = (iPopulationSize - 1.0) * (iPopulationSize * (iSampleSize - 1.0) - (iSampleSize + 1.0));
+    c2 = iPopulationSize * iPopulationSize * (iSampleSize - 3.0) + 6.0 * iPopulationSize - 3.0 * (iSampleSize + 1.0);
+
+	aux = (iPopulationSize - 1.0);
+	aux = aux * aux;
+
+    num = iPopulationSize * (iPopulationSize - iSampleSize) * (c1 * iB2 - c2) * iMu2 * iMu2;
+    deno = iSampleSize * (iSampleSize - 1.0) * aux * (iPopulationSize - 2.0) * (iPopulationSize - 3.0);
+
+    return num / deno;
+}
+
+/* REFERENCES
+   Aubry, P., 2026. On the sample size determination for population
+   variance estimation. Communications in Statistics - Simulation and
+   Computation.
+   Eq. 9 */
+
+/* last updated : 2026-09-03 */
+
+double CV_S2_SRSWOR(const double iPopulationSize,
+                    const double iSampleSize,
+                    const double iB2,
+                    long*        oErrorCode)
+{
+    double c1, c2;
+    double num, deno;
+    double relVar;
+
+    if (oErrorCode == NULL) {
+        return NAN;
+    }
+
+	CheckDomain_FinitePopulation(iPopulationSize, &iSampleSize, iB2, NULL, NULL, C_SRSWOR, C_FinitePopulationFramework, oErrorCode);
+
+    if (*oErrorCode != C_OK) {
+       return NAN;
+    }
+
+    c1 = (iPopulationSize - 1.0) * (iPopulationSize * (iSampleSize - 1.0) - (iSampleSize + 1.0));
+    c2 = iPopulationSize * iPopulationSize * (iSampleSize - 3.0) + 6.0 * iPopulationSize - 3.0 * (iSampleSize + 1.0);
+
+    num = (iPopulationSize - iSampleSize) * (c1 * iB2 - c2);
+    deno = iSampleSize * (iSampleSize - 1.0) * iPopulationSize * (iPopulationSize - 2.0) * (iPopulationSize - 3.0);
+
+    relVar = num / deno;
+
+    return sqrt(relVar);
+}
+
+/* REFERENCES
+   Aubry, P., 2026. On the sample size determination for population
+   variance estimation. Communications in Statistics - Simulation and
+   Computation.
+   Eq. 10 */
+
+/* last updated : 2026-09-03 */
+
+double SampleSizeVarQuadraticSolver_SRSWOR(const double iPopulationSize,
+                                           const double iB2,
+                                           const double iCV0,
+                                           const double iEpsilon,
+                                           long*        oErrorCode)
+{
+    double a, b, c;
+    double cv02;
+    double c3, c4, c5;
+    double aux;
+    double N2;
+    double x1, x2;
+    long numberOfSolutions;
+
+    if (oErrorCode == NULL) {
+        return NAN;
+    }
+
+    CheckDomain_FinitePopulation(iPopulationSize, NULL, iB2, &iCV0, NULL, C_SRSWOR, C_FinitePopulationFramework, oErrorCode);
+
+    if (*oErrorCode != C_OK) {
+       return NAN;
+    }
+
+    cv02 = iCV0 * iCV0;
+    aux = iPopulationSize - 1.0;
+    aux = aux * aux;
+    N2 = iPopulationSize * iPopulationSize;
+    c3 = 3.0 * aux - (N2 - 1.0) * iB2;
+    c4 = aux * iB2 - (N2 - 3.0);
+    c5 = iPopulationSize * (iPopulationSize - 2.0) * (iPopulationSize - 3.0) * cv02;
+
+    a = c4 + c5;
+    b = c3 - c4 * iPopulationSize - c5;
+    c = -(c3 * iPopulationSize);
+
+    SolveQuadratic(a, b, c, C_QuadraticSolverDefault, iEpsilon, &x1, &x2, &numberOfSolutions);
+
+    /* not a < 0: at the exact degenerate point a = 0, the correct value is also in x1 */
+    if (IsZero(a, iEpsilon) || a < 0.0) {
+        return x1;
+    }
+    return x2;
+}
+
+/* REFERENCES
+   Aubry, P., 2026. On the sample size determination for population
+   variance estimation. Communications in Statistics - Simulation and
+   Computation.
+   Eq. 13 */
+
+/* last updated : 2026-09-03 */
+
+double SuperpopExpB2_Approx(const double iPopulationSize,
+                            const double iBeta2,
+                            long*        oErrorCode)
+{
+    double num, deno;
+
+    if (oErrorCode == NULL) {
+        return NAN;
+    }
+
+	/* C_SRSWR or C_SRSWOR, it doesn't matter here */
+
+    CheckDomain_FinitePopulation(iPopulationSize, NULL, iBeta2, NULL, NULL, C_SRSWR, C_SuperpopulationFramework, oErrorCode);
+
+    if (*oErrorCode != C_OK) {
+       return NAN;
+    }
+
+    num = (iPopulationSize * (iPopulationSize - 3.0) + 3.0) * iBeta2 + 3.0 * (2.0 * iPopulationSize - 3.0);
+    deno = (iPopulationSize - 1.0) * iBeta2 + (iPopulationSize * (iPopulationSize - 2.0) + 3.0);
+
+    return num / deno;
+}
+
+/* REFERENCES
+   Aubry, P., 2026. On the sample size determination for population
+   variance estimation. Communications in Statistics - Simulation and
+   Computation.
+   Eq. 14 */
+
+/* last updated : 2026-09-03 */
+
+double SuperpopExpDesignVarS2_SRSWR(const double iPopulationSize,
+                                    const double iSampleSize,
+                                    const double iBeta2,
+                                    const double iMu2,
+                                    long*        oErrorCode)
+{
+    double aux;
+    double c1, c2;
+    double num, deno;
+
+    if (oErrorCode == NULL) {
+        return NAN;
+    }
+
+	CheckDomain_FinitePopulation(iPopulationSize, &iSampleSize, iBeta2, NULL, &iMu2, C_SRSWR, C_SuperpopulationFramework, oErrorCode);
+
+    if (*oErrorCode != C_OK) {
+       return NAN;
+    }
+
+	aux = iPopulationSize * iPopulationSize;
+    c1 = aux * (iSampleSize - 1.0) + (iPopulationSize - 1.0) * (6.0 - 4.0 * iSampleSize);
+    c2 = iPopulationSize * (3.0 * (iPopulationSize - 4.0) - iSampleSize * (iPopulationSize - 8.0)) - 6.0 * (2.0 * iSampleSize - 3.0);
+
+    num = (iPopulationSize - 1.0) * (c1 * iBeta2 + c2) * iMu2 * iMu2;
+    deno = iSampleSize * (iSampleSize - 1.0) * aux * iPopulationSize;
+
+    return num / deno;
+}
+
+/* REFERENCES
+   Aubry, P., 2026. On the sample size determination for population
+   variance estimation. Communications in Statistics - Simulation and
+   Computation.
+   Eq. 15 */
+
+/* last updated : 2026-09-03 */
+
+double CV_SuperpopExpDesignVar_SRSWR(const double iPopulationSize,
+                                     const double iSampleSize,
+                                     const double iBeta2,
+                                     long*        oErrorCode)
+{
+    double aux;
+    double c1, c2;
+    double num, deno;
+    double relVar;
+
+    if (oErrorCode == NULL) {
+        return NAN;
+    }
+
+	CheckDomain_FinitePopulation(iPopulationSize, &iSampleSize, iBeta2, NULL, NULL, C_SRSWR, C_SuperpopulationFramework, oErrorCode);
+
+    if (*oErrorCode != C_OK) {
+       return NAN;
+    }
+
+	aux = iPopulationSize * iPopulationSize;
+    c1 = aux * (iSampleSize - 1.0) + (iPopulationSize - 1.0) * (6.0 - 4.0 * iSampleSize);
+    c2 = iPopulationSize * (3.0 * (iPopulationSize - 4.0) - iSampleSize * (iPopulationSize - 8.0)) - 6.0 * (2.0 * iSampleSize - 3.0);
+
+    num = (iPopulationSize - 1.0) * (c1 * iBeta2 + c2);
+    deno = iSampleSize * (iSampleSize - 1.0) * aux * iPopulationSize;
+
+    relVar = num / deno;
+
+    return sqrt(relVar);
+}
+
+/* REFERENCES
+   Aubry, P., 2026. On the sample size determination for population
+   variance estimation. Communications in Statistics - Simulation and
+   Computation.
+   Eq. 16 */
+
+/* last updated : 2026-09-03 */
+
+double SampleSizeVarSuperpopQuadraticSolver_SRSWR(const double iPopulationSize,
+                                                  const double iBeta2,
+                                                  const double iCV0,
+                                                  const double iEpsilon,
+                                                  long*        oErrorCode)
+{
+    double a, b, c;
+    double cv02;
+    double c3, c4;
+    double deno;
+    double x1, x2;
+    long numberOfSolutions;
+
+    if (oErrorCode == NULL) {
+        return NAN;
+    }
+
+    CheckDomain_FinitePopulation(iPopulationSize, NULL, iBeta2, &iCV0, NULL, C_SRSWR, C_SuperpopulationFramework, oErrorCode);
+
+    if (*oErrorCode != C_OK) {
+       return NAN;
+    }
+
+    cv02 = iCV0 * iCV0;
+    c3 = (iPopulationSize - 2.0) * iBeta2 - iPopulationSize + 6.0;
+    c4 = (iPopulationSize * (iPopulationSize - 6.0) + 6.0) * iBeta2 - 3.0 * (iPopulationSize * (iPopulationSize - 4.0) + 6.0);
+    deno = iPopulationSize * iPopulationSize * iPopulationSize * cv02;
+
+    a = 1.0;
+    b = -(1.0 + ((iPopulationSize - 1.0) * (iPopulationSize - 2.0) * c3) / deno);
+    c = (iPopulationSize - 1.0) * c4 / deno;
+
+    SolveQuadratic(a, b, c, C_QuadraticSolverDefault, iEpsilon, &x1, &x2, &numberOfSolutions);
+
+    return x2;
+}
+
+/* REFERENCES
+   Aubry, P., 2026. On the sample size determination for population
+   variance estimation. Communications in Statistics - Simulation and
+   Computation.
+   Eq. 17 */
+
+/* last updated : 2026-09-03 */
+
+double SuperpopExpDesignVarS2_SRSWOR(const double iPopulationSize,
+                                     const double iSampleSize,
+                                     const double iBeta2,
+                                     const double iMu2,
+                                     long*        oErrorCode)
+{
+    double c1, c2;
+    double num, deno;
+
+    if (oErrorCode == NULL) {
+        return NAN;
+    }
+
+	CheckDomain_FinitePopulation(iPopulationSize, &iSampleSize, iBeta2, NULL, &iMu2, C_SRSWOR, C_SuperpopulationFramework, oErrorCode);
+
+    if (*oErrorCode != C_OK) {
+       return NAN;
+    }
+
+    c1 = (iPopulationSize - 1.0) * (iSampleSize - 1.0);
+    c2 = iSampleSize * (iPopulationSize - 3.0) - 3.0 * (iPopulationSize - 1.0);
+
+    num = (iPopulationSize - iSampleSize) * (c1 * iBeta2 - c2) * iMu2 * iMu2;
+    deno = iSampleSize * (iSampleSize - 1.0) * iPopulationSize * (iPopulationSize - 1.0);
+
+    return num / deno;
+}
+
+/* REFERENCES
+   Aubry, P., 2026. On the sample size determination for population
+   variance estimation. Communications in Statistics - Simulation and
+   Computation.
+   Eq. 18 */
+
+/* last updated : 2026-09-03 */
+
+double CV_SuperpopExpDesignVar_SRSWOR(const double iPopulationSize,
+                                      const double iSampleSize,
+                                      const double iBeta2,
+                                      long*        oErrorCode)
+{
+    double c1, c2;
+    double num, deno;
+    double relVar;
+
+    if (oErrorCode == NULL) {
+        return NAN;
+    }
+
+	CheckDomain_FinitePopulation(iPopulationSize, &iSampleSize, iBeta2, NULL, NULL, C_SRSWOR, C_SuperpopulationFramework, oErrorCode);
+
+    if (*oErrorCode != C_OK) {
+       return NAN;
+    }
+
+    c1 = (iPopulationSize - 1.0) * (iSampleSize - 1.0);
+    c2 = iSampleSize * (iPopulationSize - 3.0) - 3.0 * (iPopulationSize - 1.0);
+
+    num = (iPopulationSize - iSampleSize) * (c1 * iBeta2 - c2);
+    deno = iSampleSize * (iSampleSize - 1.0) * iPopulationSize * (iPopulationSize - 1.0);
+
+    relVar = num / deno;
+
+    return sqrt(relVar);
+}
+
+/* REFERENCES
+   Aubry, P., 2026. On the sample size determination for population
+   variance estimation. Communications in Statistics - Simulation and
+   Computation.
+   Eq. 19 */
+
+/* last updated : 2026-09-03 */
+
+double SampleSizeVarSuperpopQuadraticSolver_SRSWOR(const double iPopulationSize,
+                                                   const double iBeta2,
+                                                   const double iCV0,
+                                                   const double iEpsilon,
+                                                   long*        oErrorCode)
+{
+    double a, b, c;
+    double cv02;
+    double c3, c4;
+    double deno;
+    double x1, x2;
+    long numberOfSolutions;
+
+    if (oErrorCode == NULL) {
+        return NAN;
+    }
+
+    CheckDomain_FinitePopulation(iPopulationSize, NULL, iBeta2, &iCV0, NULL, C_SRSWOR, C_SuperpopulationFramework, oErrorCode);
+
+    if (*oErrorCode != C_OK) {
+       return NAN;
+    }
+
+    cv02 = iCV0 * iCV0;
+    c3 = iPopulationSize * (iPopulationSize - 1.0) * cv02;
+    c4 = (iPopulationSize - 1.0) * iBeta2 - (iPopulationSize - 3.0);
+    deno = c3 + c4;
+
+    a = 1.0;
+    b = ((iPopulationSize * iPopulationSize - 1.0) * (1.0 - iBeta2) - 2.0 - c3) / deno;
+    c = -(iPopulationSize * (iPopulationSize - 1.0) * (3.0 - iBeta2)) / deno;
+
+    SolveQuadratic(a, b, c, C_QuadraticSolverDefault, iEpsilon, &x1, &x2, &numberOfSolutions);
+
+    return x2;
+}
+
+/* REFERENCES
+   Aubry, P., 2026. On the sample size determination for population
+   variance estimation. Communications in Statistics - Simulation and
+   Computation.
+   Eq. B15 */
+
+/* last updated : 2026-09-03 */
+
+double SuperpopVarS2_SRSWOR(const double iPopulationSize,
+                            const double iSampleSize,
+                            const double iBeta2,
+                            const double iMu2,
+                            long*        oErrorCode)
+{
+
+    if (oErrorCode == NULL) {
+        return NAN;
+    }
+
+	CheckDomain_FinitePopulation(iPopulationSize, &iSampleSize, iBeta2, NULL, &iMu2, C_SRSWOR, C_SuperpopulationFramework, oErrorCode);
+
+    if (*oErrorCode != C_OK) {
+       return NAN;
+    }
+
+    return VarS2_IID(iSampleSize, iBeta2, iMu2, oErrorCode);
+}
+
+/* REFERENCES
+   Aubry, P., 2026. On the sample size determination for population
+   variance estimation. Communications in Statistics - Simulation and
+   Computation.
+   Eq. B16 */
+
+/* last updated : 2026-09-03 */
+
+double SuperpopVarS2_SRSWR(const double iPopulationSize,
+                           const double iSampleSize,
+                           const double iBeta2,
+                           const double iMu2,
+                           long*        oErrorCode)
+{
+    double N2;
+    double c1, c2, c3;
+
+    if (oErrorCode == NULL) {
+        return NAN;
+    }
+
+	CheckDomain_FinitePopulation(iPopulationSize, &iSampleSize, iBeta2, NULL, &iMu2, C_SRSWR, C_SuperpopulationFramework, oErrorCode);
+
+    if (*oErrorCode != C_OK) {
+       return NAN;
+    }
+
+	N2 = iPopulationSize * iPopulationSize;
+
+    c1 = N2 * ((iSampleSize - 1.0) * (iBeta2 - 1.0) + 2.0);
+    c2 = iPopulationSize * ((iSampleSize - 2.0) * (iSampleSize - 3.0) * (iBeta2 - 1.0) + 2.0 * (2.0 * iSampleSize - 3.0));
+    c3 = (iSampleSize - 2.0) * (iSampleSize - 3.0) * (iBeta2 - 3.0);
+
+    return (iPopulationSize - 1.0) * iMu2 * iMu2 / (N2 * iPopulationSize * iSampleSize * (iSampleSize - 1.0)) * (c1 + c2 - c3);
+}
+
+
+/* last updated : 2026-09-03 */
+
+double SampleSizeVar_IID(const double iKurtosis,
+                         const double iThresholdCV,
+                         const double iEpsilon,
+                         const long   iCodeComputation,
+                         long*        oErrorCode)
+{
+    switch (iCodeComputation) {
+    case C_QuadraticSolver:
+    default:
+        return SampleSizeVarQuadraticSolver_IID(iKurtosis, iThresholdCV, iEpsilon, oErrorCode);
+    }
+}
+
+/* last updated : 2026-09-03 */
+
+double SampleSizeVar(const double iPopulationSize,
+                     const double iKurtosis,
+                     const double iThresholdCV,
+                     const double iEpsilon,
+                     const long   iCodeComputation,
+                     const long   iCodeSamplingMethod,
+                     const long   iCodeFramework,
+                     long*        oErrorCode)
+{
+    if (oErrorCode == NULL) {
+        return NAN;
+    }
+
+    *oErrorCode = C_ErrInvalidCode;
+
+    if (iCodeSamplingMethod == C_SRSWR) {
+        switch (iCodeFramework) {
+        case C_FinitePopulationFramework:
+            switch (iCodeComputation) {
+            case C_QuadraticSolver:
+            default:
+                return SampleSizeVarQuadraticSolver_SRSWR(iPopulationSize, iKurtosis, iThresholdCV, iEpsilon, oErrorCode);
+            }
+        case C_SuperpopulationFramework:
+            switch (iCodeComputation) {
+            case C_QuadraticSolver:
+            default:
+                return SampleSizeVarSuperpopQuadraticSolver_SRSWR(iPopulationSize, iKurtosis, iThresholdCV, iEpsilon, oErrorCode);
+            }
+        default:
+            /* unrecognized framework -- *oErrorCode stays C_ErrInvalidCode */
+            return NAN;
+        }
+    }
+
+    if (iCodeSamplingMethod == C_SRSWOR) {
+        switch (iCodeFramework) {
+        case C_FinitePopulationFramework:
+            switch (iCodeComputation) {
+            case C_QuadraticSolver:
+            default:
+                return SampleSizeVarQuadraticSolver_SRSWOR(iPopulationSize, iKurtosis, iThresholdCV, iEpsilon, oErrorCode);
+            }
+        case C_SuperpopulationFramework:
+            switch (iCodeComputation) {
+            case C_QuadraticSolver:
+            default:
+                return SampleSizeVarSuperpopQuadraticSolver_SRSWOR(iPopulationSize, iKurtosis, iThresholdCV, iEpsilon, oErrorCode);
+            }
+        default:
+            /* unrecognized framework -- *oErrorCode stays C_ErrInvalidCode */
+            return NAN;
+        }
+    }
+
+    /* unrecognized iCodeSamplingMethod (including C_IID, intentionally
+       not handled here -- see SampleSizeVar_IID) --
+       *oErrorCode stays C_ErrInvalidCode */
+    return NAN;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

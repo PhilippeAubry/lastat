@@ -9,6 +9,7 @@
 #include <stdlib.h>
 #include <R.h>
 #include <Rinternals.h>
+#include "math.h"
 #include "sampling.h"
 #include "r_helpers.h"
 
@@ -465,4 +466,805 @@ SEXP R_ComputeInclusionProbabilitiesFromSizeVariable(SEXP sizeVariable, SEXP sam
 
     UNPROTECT(3);
     return result;
+}
+
+/* -----------------------------------------------------------*/
+
+/* ------------------------------------------------------------------
+ * Argument helpers and domain checks
+ * ------------------------------------------------------------------ */
+
+/* Extracts a real scalar from an R SEXP and rejects NA. */
+
+static double RGetRealChecked(SEXP iX, const char* iArgName)
+{
+    double value = Rf_asReal(iX);
+    if (ISNAN(value)) {
+        Rf_error("%s must not be NA", iArgName);
+    }
+    return value;
+}
+
+/* R-side counterpart of CheckDomain_IID (sampling.c). Pass NULL for
+   iSampleSize, iThresholdCV, or iMu2 to skip the corresponding optional
+   check, exactly as in the C kernel. Raises Rf_error() on the first
+   violated constraint instead of returning an error code. */
+
+static void RCheckDomain_IID(const double* iSampleSize,
+                             const double  iKurtosis,
+                             const double* iThresholdCV,
+                             const double* iMu2)
+{
+    if (iSampleSize != NULL) {
+        if (*iSampleSize < 2.0) {
+            Rf_error("sample size must be >= 2");
+        }
+    }
+    if (iKurtosis < 1.0) {
+        Rf_error("kurtosis must be >= 1");
+    }
+    if (iThresholdCV != NULL) {
+        if (*iThresholdCV <= 0.0) {
+            Rf_error("threshold CV must be > 0");
+        }
+    }
+    if (iMu2 != NULL) {
+        if (*iMu2 <= 0.0) {
+            Rf_error("second central moment must be > 0");
+        }
+    }
+}
+
+/* R-side counterpart of CheckDomain_FinitePopulation (sampling.c).
+   Pass NULL for iSampleSize, iThresholdCV, or iMu2 to skip the
+   corresponding optional check. Raises Rf_error() on the first
+   violated constraint instead of returning an error code. */
+
+static void RCheckDomain_FinitePopulation(const double  iPopulationSize,
+                                          const double* iSampleSize,
+                                          const double  iKurtosis,
+                                          const double* iThresholdCV,
+                                          const double* iMu2,
+                                          const long    iCodeSamplingMethod,
+                                          const long    iCodeFramework)
+{
+    double b2Max;
+
+    if (iPopulationSize != floor(iPopulationSize) || iPopulationSize < 4.0) {
+        Rf_error("population size must be an integer value >= 4");
+    }
+    if (iSampleSize != NULL) {
+        if (*iSampleSize < 2.0) {
+            Rf_error("sample size must be >= 2");
+        }
+        if (iCodeSamplingMethod == C_SRSWOR) {
+            if (*iSampleSize > iPopulationSize) {
+                Rf_error("sample size must be between 2 and population size");
+            }
+        }
+    }
+    if (iCodeFramework == C_FinitePopulationFramework) {
+        b2Max = (iPopulationSize * iPopulationSize - 3.0 * iPopulationSize + 3.0) / (iPopulationSize - 1.0);
+        if (iKurtosis < 1.0 || iKurtosis > b2Max) {
+            Rf_error("kurtosis must be between 1 and %g for this population size", b2Max);
+        }
+    } else {
+        if (iKurtosis < 1.0) {
+            Rf_error("kurtosis must be >= 1");
+        }
+    }
+    if (iThresholdCV != NULL) {
+        if (*iThresholdCV <= 0.0) {
+            Rf_error("threshold CV must be > 0");
+        }
+    }
+    if (iMu2 != NULL) {
+        if (*iMu2 <= 0.0) {
+            Rf_error("second central moment must be > 0");
+        }
+    }
+}
+
+/* Called from R as:
+       .Call("R_SampleSizeVarQuadraticSolver_IID", kurtosis, thresholdCV, epsilon)
+   kurtosis:    infinite-population kurtosis (numeric scalar), kurtosis >= 1
+   thresholdCV: target threshold on the coefficient of variation (numeric
+               scalar), thresholdCV > 0
+   epsilon:     tolerance for the quadratic solver (numeric scalar);
+               epsilon <= 0 requests the kernel's default tolerance
+   Returns the theoretical (real-valued) sample size n0 (numeric scalar). */
+
+SEXP R_SampleSizeVarQuadraticSolver_IID(SEXP kurtosis, SEXP thresholdCV, SEXP epsilon)
+{
+    double iKurtosis;
+    double iThresholdCV;
+    double iEpsilon;
+    long   errCode;
+    double n0;
+
+    iKurtosis = RGetRealChecked(kurtosis, "kurtosis");
+    iThresholdCV = RGetRealChecked(thresholdCV, "thresholdCV");
+    iEpsilon = Rf_asReal(epsilon);
+
+    RCheckDomain_IID(NULL, iKurtosis, &iThresholdCV, NULL);
+
+    n0 = SampleSizeVarQuadraticSolver_IID(iKurtosis, iThresholdCV, iEpsilon, &errCode);
+    if (errCode != C_OK) {
+        Rf_error("SampleSizeVarQuadraticSolver_IID failed with error code %ld", errCode);
+    }
+
+    return Rf_ScalarReal(n0);
+}
+
+/* Called from R as:
+       .Call("R_SampleSizeVarQuadraticSolver_SRSWR", populationSize, kurtosis, thresholdCV, epsilon)
+   populationSize: finite population size (numeric scalar), integer-valued, >= 4
+   kurtosis:       finite-population kurtosis (numeric scalar),
+                   1 <= kurtosis <= (populationSize^2 - 3*populationSize + 3) / (populationSize - 1)
+   thresholdCV:    target threshold on the coefficient of variation (numeric
+                   scalar), thresholdCV > 0
+   epsilon:        tolerance for the quadratic solver (numeric scalar);
+                   epsilon <= 0 requests the kernel's default tolerance
+   Returns the theoretical (real-valued) sample size n0 (numeric scalar). */
+
+SEXP R_SampleSizeVarQuadraticSolver_SRSWR(SEXP populationSize, SEXP kurtosis, SEXP thresholdCV, SEXP epsilon)
+{
+    double iPopulationSize;
+    double iKurtosis;
+    double iThresholdCV;
+    double iEpsilon;
+    long   errCode;
+    double n0;
+
+    iPopulationSize = RGetRealChecked(populationSize, "populationSize");
+    iKurtosis = RGetRealChecked(kurtosis, "kurtosis");
+    iThresholdCV = RGetRealChecked(thresholdCV, "thresholdCV");
+    iEpsilon = Rf_asReal(epsilon);
+
+    RCheckDomain_FinitePopulation(iPopulationSize, NULL, iKurtosis, &iThresholdCV, NULL, C_SRSWR, C_FinitePopulationFramework);
+
+    n0 = SampleSizeVarQuadraticSolver_SRSWR(iPopulationSize, iKurtosis, iThresholdCV, iEpsilon, &errCode);
+    if (errCode != C_OK) {
+        Rf_error("SampleSizeVarQuadraticSolver_SRSWR failed with error code %ld", errCode);
+    }
+
+    return Rf_ScalarReal(n0);
+}
+
+/* Called from R as:
+       .Call("R_SampleSizeVarQuadraticSolver_SRSWOR", populationSize, kurtosis, thresholdCV, epsilon)
+   populationSize: finite population size (numeric scalar), integer-valued, >= 4
+   kurtosis:       finite-population kurtosis (numeric scalar),
+                   1 <= kurtosis <= (populationSize^2 - 3*populationSize + 3) / (populationSize - 1)
+   thresholdCV:    target threshold on the coefficient of variation (numeric
+                   scalar), thresholdCV > 0
+   epsilon:        tolerance for the quadratic solver (numeric scalar);
+                   epsilon <= 0 requests the kernel's default tolerance
+   Returns the theoretical (real-valued) sample size n0 (numeric scalar). */
+
+SEXP R_SampleSizeVarQuadraticSolver_SRSWOR(SEXP populationSize, SEXP kurtosis, SEXP thresholdCV, SEXP epsilon)
+{
+    double iPopulationSize;
+    double iKurtosis;
+    double iThresholdCV;
+    double iEpsilon;
+    long   errCode;
+    double n0;
+
+    iPopulationSize = RGetRealChecked(populationSize, "populationSize");
+    iKurtosis = RGetRealChecked(kurtosis, "kurtosis");
+    iThresholdCV = RGetRealChecked(thresholdCV, "thresholdCV");
+    iEpsilon = Rf_asReal(epsilon);
+
+    RCheckDomain_FinitePopulation(iPopulationSize, NULL, iKurtosis, &iThresholdCV, NULL, C_SRSWOR, C_FinitePopulationFramework);
+
+    n0 = SampleSizeVarQuadraticSolver_SRSWOR(iPopulationSize, iKurtosis, iThresholdCV, iEpsilon, &errCode);
+    if (errCode != C_OK) {
+        Rf_error("SampleSizeVarQuadraticSolver_SRSWOR failed with error code %ld", errCode);
+    }
+
+    return Rf_ScalarReal(n0);
+}
+
+/* Called from R as:
+       .Call("R_SampleSizeVarSuperpopQuadraticSolver_SRSWR", populationSize, kurtosis, thresholdCV, epsilon)
+   populationSize: finite population size (numeric scalar), integer-valued, >= 4
+   kurtosis:       superpopulation kurtosis (numeric scalar), kurtosis >= 1
+   thresholdCV:    target threshold on the coefficient of variation (numeric
+                   scalar), thresholdCV > 0
+   epsilon:        tolerance for the quadratic solver (numeric scalar);
+                   epsilon <= 0 requests the kernel's default tolerance
+   Returns the theoretical (real-valued) sample size n0 (numeric scalar). */
+
+SEXP R_SampleSizeVarSuperpopQuadraticSolver_SRSWR(SEXP populationSize, SEXP kurtosis, SEXP thresholdCV, SEXP epsilon)
+{
+    double iPopulationSize;
+    double iKurtosis;
+    double iThresholdCV;
+    double iEpsilon;
+    long   errCode;
+    double n0;
+
+    iPopulationSize = RGetRealChecked(populationSize, "populationSize");
+    iKurtosis = RGetRealChecked(kurtosis, "kurtosis");
+    iThresholdCV = RGetRealChecked(thresholdCV, "thresholdCV");
+    iEpsilon = Rf_asReal(epsilon);
+
+    RCheckDomain_FinitePopulation(iPopulationSize, NULL, iKurtosis, &iThresholdCV, NULL, C_SRSWR, C_SuperpopulationFramework);
+
+    n0 = SampleSizeVarSuperpopQuadraticSolver_SRSWR(iPopulationSize, iKurtosis, iThresholdCV, iEpsilon, &errCode);
+    if (errCode != C_OK) {
+        Rf_error("SampleSizeVarSuperpopQuadraticSolver_SRSWR failed with error code %ld", errCode);
+    }
+
+    return Rf_ScalarReal(n0);
+}
+
+/* Called from R as:
+       .Call("R_SampleSizeVarSuperpopQuadraticSolver_SRSWOR", populationSize, kurtosis, thresholdCV, epsilon)
+   populationSize: finite population size (numeric scalar), integer-valued, >= 4
+   kurtosis:       superpopulation kurtosis (numeric scalar), kurtosis >= 1
+   thresholdCV:    target threshold on the coefficient of variation (numeric
+                   scalar), thresholdCV > 0
+   epsilon:        tolerance for the quadratic solver (numeric scalar);
+                   epsilon <= 0 requests the kernel's default tolerance
+   Returns the theoretical (real-valued) sample size n0 (numeric scalar). */
+
+SEXP R_SampleSizeVarSuperpopQuadraticSolver_SRSWOR(SEXP populationSize, SEXP kurtosis, SEXP thresholdCV, SEXP epsilon)
+{
+    double iPopulationSize;
+    double iKurtosis;
+    double iThresholdCV;
+    double iEpsilon;
+    long   errCode;
+    double n0;
+
+    iPopulationSize = RGetRealChecked(populationSize, "populationSize");
+    iKurtosis = RGetRealChecked(kurtosis, "kurtosis");
+    iThresholdCV = RGetRealChecked(thresholdCV, "thresholdCV");
+    iEpsilon = Rf_asReal(epsilon);
+
+    RCheckDomain_FinitePopulation(iPopulationSize, NULL, iKurtosis, &iThresholdCV, NULL, C_SRSWOR, C_SuperpopulationFramework);
+
+    n0 = SampleSizeVarSuperpopQuadraticSolver_SRSWOR(iPopulationSize, iKurtosis, iThresholdCV, iEpsilon, &errCode);
+    if (errCode != C_OK) {
+        Rf_error("SampleSizeVarSuperpopQuadraticSolver_SRSWOR failed with error code %ld", errCode);
+    }
+
+    return Rf_ScalarReal(n0);
+}
+
+/* Called from R as:
+       .Call("R_SampleSizeVar_IID", kurtosis, thresholdCV, epsilon, computation)
+   kurtosis:     infinite-population kurtosis (numeric scalar), kurtosis >= 1
+   thresholdCV : target threshold on the coefficient of variation
+                 (numeric scalar), thresholdCV > 0
+   epsilon:      tolerance for the quadratic solver (numeric scalar);
+                 epsilon <= 0 requests the kernel's default tolerance
+   computation:  code identifying how n0 is computed (integer scalar);
+                 not validated -- an unrecognized value falls back to
+                 the kernel's default computation method
+   Returns the theoretical (real-valued) sample size n0 (numeric scalar) for estimating
+   the population variance under i.i.d. of an infinite population */
+
+SEXP R_SampleSizeVar_IID(SEXP kurtosis, SEXP thresholdCV, SEXP epsilon, SEXP computation)
+{
+    double iKurtosis;
+    double iThresholdCV;
+    double iEpsilon;
+    long   iComputation;
+    long   errCode;
+    double n0;
+
+    iKurtosis = RGetRealChecked(kurtosis, "kurtosis");
+    iThresholdCV = RGetRealChecked(thresholdCV, "thresholdCV");
+    iEpsilon = Rf_asReal(epsilon);
+
+    RCheckDomain_IID(NULL, iKurtosis, &iThresholdCV, NULL);
+
+    iComputation = (long) Rf_asInteger(computation);
+
+    n0 = SampleSizeVar_IID(iKurtosis, iThresholdCV, iEpsilon, iComputation, &errCode);
+    if (errCode != C_OK) {
+        Rf_error("SampleSizeVar_IID failed with error code %ld", errCode);
+    }
+
+    return Rf_ScalarReal(n0);
+}
+
+/* Called from R as:
+       .Call("R_SampleSizeVar", populationSize, kurtosis, thresholdCV, epsilon, computation, samplingMethod, framework)
+   populationSize: finite population size (numeric scalar), integer-valued, >= 4
+   kurtosis:       kurtosis (numeric scalar); constraints depend on
+                   framework, see below
+   thresholdCV:    target threshold on the coefficient of variation
+                   (numeric scalar), thresholdCV > 0
+   epsilon:        tolerance for the quadratic solver (numeric scalar);
+                   epsilon <= 0 requests the kernel's default tolerance
+   computation:    code identifying how n0 is computed (integer scalar);
+                   not validated -- an unrecognized value falls back to
+                   the kernel's default computation method
+   samplingMethod: code identifying the sampling design (integer
+                   scalar); must be C_SRSWR or C_SRSWOR -- any other
+                   value (including IID, which this function does not
+                   handle -- see R_SampleSizeVar_IID) is rejected here
+                   with an explicit error
+   framework:      code identifying the inference framework (integer
+                   scalar); must be C_FinitePopulationFramework or
+                   C_SuperpopulationFramework -- any other value is
+                   rejected here with an explicit error
+   Returns the theoretical (real-valued) sample size n0 (numeric scalar) for estimating the finite-population variance
+   under SRSWR or SRSWOR, and finite or superpopulation framework (approximated or exact). */
+
+SEXP R_SampleSizeVar(SEXP populationSize, SEXP kurtosis, SEXP thresholdCV, SEXP epsilon,
+                     SEXP computation, SEXP samplingMethod, SEXP framework)
+{
+    double iPopulationSize;
+    double iKurtosis;
+    double iThresholdCV;
+    double iEpsilon;
+    long   iComputation;
+    long   iSamplingMethod;
+    long   iFramework;
+    long   errCode;
+    double n0;
+
+    iComputation = (long) Rf_asInteger(computation);
+    iSamplingMethod = (long) Rf_asInteger(samplingMethod);
+    iFramework = (long) Rf_asInteger(framework);
+
+    if (iSamplingMethod != C_SRSWR && iSamplingMethod != C_SRSWOR) {
+        Rf_error("sampling method not recognized by R_SampleSizeVar; use R_SampleSizeVar_IID for the IID case, or pass C_SRSWR/C_SRSWOR here");
+    }
+    if (iFramework != C_FinitePopulationFramework && iFramework != C_SuperpopulationFramework) {
+        Rf_error("framework not recognized by R_SampleSizeVar; pass C_FinitePopulationFramework or C_SuperpopulationFramework");
+    }
+
+    iPopulationSize = RGetRealChecked(populationSize, "populationSize");
+    iKurtosis = RGetRealChecked(kurtosis, "kurtosis");
+    iThresholdCV = RGetRealChecked(thresholdCV, "thresholdCV");
+    iEpsilon = Rf_asReal(epsilon);
+
+    RCheckDomain_FinitePopulation(iPopulationSize, NULL, iKurtosis, &iThresholdCV, NULL, iSamplingMethod, iFramework);
+
+    n0 = SampleSizeVar(iPopulationSize, iKurtosis, iThresholdCV, iEpsilon, iComputation, iSamplingMethod, iFramework, &errCode);
+    if (errCode != C_OK) {
+        Rf_error("SampleSizeVar failed with error code %ld", errCode);
+    }
+
+    return Rf_ScalarReal(n0);
+}
+
+/* Called from R as:
+       .Call("R_VarS2_IID", sampleSize, kurtosis, mu2)
+   sampleSize: sample size (numeric scalar), >= 2 (not necessarily
+               integer -- allows evaluating at the real-valued n0
+               solution)
+   kurtosis:   infinite-population kurtosis (numeric scalar), kurtosis >= 1
+   mu2:        second central moment (numeric scalar), mu2 > 0
+   Returns the variance of the sample variance S^2_n for an i.i.d. sample (numeric scalar). */
+
+SEXP R_VarS2_IID(SEXP sampleSize, SEXP kurtosis, SEXP mu2)
+{
+    double iSampleSize;
+    double iKurtosis;
+    double iMu2;
+    long   errCode;
+    double result;
+
+    iSampleSize = RGetRealChecked(sampleSize, "sampleSize");
+    iKurtosis = RGetRealChecked(kurtosis, "kurtosis");
+    iMu2 = RGetRealChecked(mu2, "mu2");
+
+    RCheckDomain_IID(&iSampleSize, iKurtosis, NULL, &iMu2);
+
+    result = VarS2_IID(iSampleSize, iKurtosis, iMu2, &errCode);
+    if (errCode != C_OK) {
+        Rf_error("VarS2_IID failed with error code %ld", errCode);
+    }
+
+    return Rf_ScalarReal(result);
+}
+
+/* Called from R as:
+       .Call("R_VarS2_SRSWR", populationSize, sampleSize, kurtosis, mu2)
+   populationSize: finite population size (numeric scalar), integer-valued, >= 4
+   sampleSize:     sample size (numeric scalar), >= 2 (not necessarily
+                   integer -- allows evaluating at the real-valued n0
+                   solution)
+   kurtosis:       finite-population kurtosis (numeric scalar),
+                   1 <= kurtosis <= (populationSize^2 - 3*populationSize + 3) / (populationSize - 1)
+   mu2:            second central moment (numeric scalar), mu2 > 0
+   Returns the design variance of S^2_n under SRSWR, for a finite population (numeric scalar).
+
+   NB: populationSize does not appear in the formula itself, but is
+   required to validate the finite-population bound on kurtosis */
+
+SEXP R_VarS2_SRSWR(SEXP populationSize, SEXP sampleSize, SEXP kurtosis, SEXP mu2)
+{
+    double iPopulationSize;
+    double iSampleSize;
+    double iKurtosis;
+    double iMu2;
+    long   errCode;
+    double result;
+
+    iPopulationSize = RGetRealChecked(populationSize, "populationSize");
+    iSampleSize = RGetRealChecked(sampleSize, "sampleSize");
+    iKurtosis = RGetRealChecked(kurtosis, "kurtosis");
+    iMu2 = RGetRealChecked(mu2, "mu2");
+
+    RCheckDomain_FinitePopulation(iPopulationSize, &iSampleSize, iKurtosis, NULL, &iMu2, C_SRSWR, C_FinitePopulationFramework);
+
+    result = VarS2_SRSWR(iPopulationSize, iSampleSize, iKurtosis, iMu2, &errCode);
+    if (errCode != C_OK) {
+        Rf_error("VarS2_SRSWR failed with error code %ld", errCode);
+    }
+
+    return Rf_ScalarReal(result);
+}
+
+/* Called from R as:
+       .Call("R_VarS2_SRSWOR", populationSize, sampleSize, kurtosis, mu2)
+   populationSize: finite population size (numeric scalar), integer-valued, >= 4
+   sampleSize:     sample size (numeric scalar, not necessarily integer
+                   -- allows evaluating at the real-valued n0 solution),
+                   2 <= sampleSize <= populationSize
+   kurtosis:       finite-population kurtosis (numeric scalar),
+                   1 <= kurtosis <= (populationSize^2 - 3*populationSize + 3) / (populationSize - 1)
+   mu2:            second central moment (numeric scalar), mu2 > 0
+   Returns the design variance of S^2_n under SRSWOR, for a finite population (numeric scalar). */
+
+SEXP R_VarS2_SRSWOR(SEXP populationSize, SEXP sampleSize, SEXP kurtosis, SEXP mu2)
+{
+    double iPopulationSize;
+    double iSampleSize;
+    double iKurtosis;
+    double iMu2;
+    long   errCode;
+    double result;
+
+    iPopulationSize = RGetRealChecked(populationSize, "populationSize");
+    iSampleSize = RGetRealChecked(sampleSize, "sampleSize");
+    iKurtosis = RGetRealChecked(kurtosis, "kurtosis");
+    iMu2 = RGetRealChecked(mu2, "mu2");
+
+    RCheckDomain_FinitePopulation(iPopulationSize, &iSampleSize, iKurtosis, NULL, &iMu2, C_SRSWOR, C_FinitePopulationFramework);
+
+    result = VarS2_SRSWOR(iPopulationSize, iSampleSize, iKurtosis, iMu2, &errCode);
+    if (errCode != C_OK) {
+        Rf_error("VarS2_SRSWOR failed with error code %ld", errCode);
+    }
+
+    return Rf_ScalarReal(result);
+}
+
+/* Called from R as:
+       .Call("R_SuperpopVarS2_SRSWR", populationSize, sampleSize, kurtosis, mu2)
+   populationSize: finite population size (numeric scalar), integer-valued, >= 4
+   sampleSize:     sample size (numeric scalar), >= 2 (not necessarily
+                   integer -- allows evaluating at the real-valued n0
+                   solution), <= populationSize
+   kurtosis:       superpopulation kurtosis (numeric scalar), kurtosis >= 1
+   mu2:            superpopulation second central moment (numeric scalar), mu2 > 0
+   Returns the superpopulation variance of the sample variance S^2_n under SRSWR (numeric scalar). */
+
+SEXP R_SuperpopVarS2_SRSWR(SEXP populationSize, SEXP sampleSize, SEXP kurtosis, SEXP mu2)
+{
+    double iPopulationSize;
+    double iSampleSize;
+    double iKurtosis;
+    double iMu2;
+    long   errCode;
+    double result;
+
+    iPopulationSize = RGetRealChecked(populationSize, "populationSize");
+    iSampleSize = RGetRealChecked(sampleSize, "sampleSize");
+    iKurtosis = RGetRealChecked(kurtosis, "kurtosis");
+    iMu2 = RGetRealChecked(mu2, "mu2");
+
+    RCheckDomain_FinitePopulation(iPopulationSize, &iSampleSize, iKurtosis, NULL, &iMu2, C_SRSWR, C_SuperpopulationFramework);
+
+    result = SuperpopVarS2_SRSWR(iPopulationSize, iSampleSize, iKurtosis, iMu2, &errCode);
+    if (errCode != C_OK) {
+        Rf_error("SuperpopVarS2_SRSWR failed with error code %ld", errCode);
+    }
+
+    return Rf_ScalarReal(result);
+}
+
+/* Called from R as:
+       .Call("R_SuperpopVarS2_SRSWOR", populationSize, sampleSize, kurtosis, mu2)
+   populationSize: finite population size (numeric scalar), integer-valued, >= 4
+   sampleSize:     sample size (numeric scalar), >= 2 (not necessarily
+                   integer -- allows evaluating at the real-valued n0
+                   solution), <= populationSize
+   kurtosis:       superpopulation kurtosis (numeric scalar), kurtosis >= 1
+   mu2:            superpopulation second central moment (numeric scalar), mu2 > 0
+   Returns the superpopultion variance of the sample variance S^2_n under SRSWOR (numeric scalar).
+
+   NB. Coincides exactly with VarS2_IID: the population size does not appear in the formula
+   -- since this superpopultion variance does not depend on N -- but populationSize is still
+   required here to validate sampleSize <= populationSize */
+
+SEXP R_SuperpopVarS2_SRSWOR(SEXP populationSize, SEXP sampleSize, SEXP kurtosis, SEXP mu2)
+{
+    double iPopulationSize;
+    double iSampleSize;
+    double iKurtosis;
+    double iMu2;
+    long   errCode;
+    double result;
+
+    iPopulationSize = RGetRealChecked(populationSize, "populationSize");
+    iSampleSize = RGetRealChecked(sampleSize, "sampleSize");
+    iKurtosis = RGetRealChecked(kurtosis, "kurtosis");
+    iMu2 = RGetRealChecked(mu2, "mu2");
+
+    RCheckDomain_FinitePopulation(iPopulationSize, &iSampleSize, iKurtosis, NULL, &iMu2, C_SRSWOR, C_SuperpopulationFramework);
+
+    result = SuperpopVarS2_SRSWOR(iPopulationSize, iSampleSize, iKurtosis, iMu2, &errCode);
+    if (errCode != C_OK) {
+        Rf_error("SuperpopVarS2_SRSWOR failed with error code %ld", errCode);
+    }
+
+    return Rf_ScalarReal(result);
+}
+
+/* Called from R as:
+       .Call("R_SuperpopExpDesignVarS2_SRSWR", populationSize, sampleSize, kurtosis, mu2)
+   populationSize: finite population size (numeric scalar), integer-valued, >= 4
+   sampleSize:     sample size (numeric scalar, not necessarily
+                   integer -- allows evaluating at the real-valued n0
+                   solution), 2 <= sampleSize <= populationSize
+   kurtosis:       superpopulation kurtosis (numeric scalar), kurtosis >= 1
+   mu2:            superpopulation second central moment (numeric scalar), mu2 > 0
+   Returns the superpopulation expectation of the design variance of the sample variance S^2_n under SRSWR (numeric scalar). */
+
+SEXP R_SuperpopExpDesignVarS2_SRSWR(SEXP populationSize, SEXP sampleSize, SEXP kurtosis, SEXP mu2)
+{
+    double iPopulationSize;
+    double iSampleSize;
+    double iKurtosis;
+    double iMu2;
+    long   errCode;
+    double result;
+
+    iPopulationSize = RGetRealChecked(populationSize, "populationSize");
+    iSampleSize = RGetRealChecked(sampleSize, "sampleSize");
+    iKurtosis = RGetRealChecked(kurtosis, "kurtosis");
+    iMu2 = RGetRealChecked(mu2, "mu2");
+
+    RCheckDomain_FinitePopulation(iPopulationSize, &iSampleSize, iKurtosis, NULL, &iMu2, C_SRSWR, C_SuperpopulationFramework);
+
+    result = SuperpopExpDesignVarS2_SRSWR(iPopulationSize, iSampleSize, iKurtosis, iMu2, &errCode);
+    if (errCode != C_OK) {
+        Rf_error("SuperpopExpDesignVarS2_SRSWR failed with error code %ld", errCode);
+    }
+
+    return Rf_ScalarReal(result);
+}
+
+/* Called from R as:
+       .Call("R_SuperpopExpDesignVarS2_SRSWOR", populationSize, sampleSize, kurtosis, mu2)
+   populationSize: finite population size (numeric scalar), integer-valued, >= 4
+   sampleSize:     sample size (numeric scalar, not necessarily
+                   integer -- allows evaluating at the real-valued n0
+                   solution), 2 <= sampleSize <= populationSize
+   kurtosis:       superpopulation kurtosis (numeric scalar), kurtosis >= 1
+   mu2:            superpopulation second central moment (numeric scalar), mu2 > 0
+   Returns the superpopulation expectation of the design variance of the sample variance S^2_n under SRSWOR (numeric scalar). */
+
+SEXP R_SuperpopExpDesignVarS2_SRSWOR(SEXP populationSize, SEXP sampleSize, SEXP kurtosis, SEXP mu2)
+{
+    double iPopulationSize;
+    double iSampleSize;
+    double iKurtosis;
+    double iMu2;
+    long   errCode;
+    double result;
+
+    iPopulationSize = RGetRealChecked(populationSize, "populationSize");
+    iSampleSize = RGetRealChecked(sampleSize, "sampleSize");
+    iKurtosis = RGetRealChecked(kurtosis, "kurtosis");
+    iMu2 = RGetRealChecked(mu2, "mu2");
+
+    RCheckDomain_FinitePopulation(iPopulationSize, &iSampleSize, iKurtosis, NULL, &iMu2, C_SRSWOR, C_SuperpopulationFramework);
+
+    result = SuperpopExpDesignVarS2_SRSWOR(iPopulationSize, iSampleSize, iKurtosis, iMu2, &errCode);
+    if (errCode != C_OK) {
+        Rf_error("SuperpopExpDesignVarS2_SRSWOR failed with error code %ld", errCode);
+    }
+
+    return Rf_ScalarReal(result);
+}
+
+/* Called from R as:
+       .Call("R_CV_S2_IID", sampleSize, kurtosis)
+   sampleSize: sample size (numeric scalar), >= 2 (not necessarily
+               integer -- allows evaluating at the real-valued n0
+               solution)
+   kurtosis:   infinite-population kurtosis (numeric scalar), kurtosis >= 1
+   Returns the theoretical coefficient of variation of the sample variance S^2_n  achieved by an i.i.d. sample (numeric scalar). */
+
+SEXP R_CV_S2_IID(SEXP sampleSize, SEXP kurtosis)
+{
+    double iSampleSize;
+    double iKurtosis;
+    long   errCode;
+    double result;
+
+    iSampleSize = RGetRealChecked(sampleSize, "sampleSize");
+    iKurtosis = RGetRealChecked(kurtosis, "kurtosis");
+
+    RCheckDomain_IID(&iSampleSize, iKurtosis, NULL, NULL);
+
+    result = CV_S2_IID(iSampleSize, iKurtosis, &errCode);
+    if (errCode != C_OK) {
+        Rf_error("CV_S2_IID failed with error code %ld", errCode);
+    }
+
+    return Rf_ScalarReal(result);
+}
+
+/* Called from R as:
+       .Call("R_CV_S2_SRSWR", populationSize, sampleSize, kurtosis)
+   populationSize: finite population size (numeric scalar), integer-valued, >= 4
+   sampleSize:     sample size (numeric scalar), >= 2 (not necessarily
+                   integer -- allows evaluating at the real-valued n0
+                   solution)
+   kurtosis:       finite-population kurtosis (numeric scalar),
+                   1 <= kurtosis <= (populationSize^2 - 3*populationSize + 3) / (populationSize - 1)
+   Returns the theoretical coefficient of variation of the sample variance S^2_n  achieved by a sample
+   of size sampleSize under SRSWR, for a finite population (numeric scalar). */
+
+SEXP R_CV_S2_SRSWR(SEXP populationSize, SEXP sampleSize, SEXP kurtosis)
+{
+    double iPopulationSize;
+    double iSampleSize;
+    double iKurtosis;
+    long   errCode;
+    double result;
+
+    iPopulationSize = RGetRealChecked(populationSize, "populationSize");
+    iSampleSize = RGetRealChecked(sampleSize, "sampleSize");
+    iKurtosis = RGetRealChecked(kurtosis, "kurtosis");
+
+    RCheckDomain_FinitePopulation(iPopulationSize, &iSampleSize, iKurtosis, NULL, NULL, C_SRSWR, C_FinitePopulationFramework);
+
+    result = CV_S2_SRSWR(iPopulationSize, iSampleSize, iKurtosis, &errCode);
+    if (errCode != C_OK) {
+        Rf_error("CV_S2_SRSWR failed with error code %ld", errCode);
+    }
+
+    return Rf_ScalarReal(result);
+}
+
+
+
+/* Called from R as:
+       .Call("R_CV_S2_SRSWOR", populationSize, sampleSize, kurtosis)
+   populationSize: finite population size (numeric scalar), integer-valued, >= 4
+   sampleSize:     sample size (numeric scalar, not necessarily integer
+                   -- allows evaluating at the real-valued n0 solution),
+                   2 <= sampleSize <= populationSize
+   kurtosis:       finite-population kurtosis (numeric scalar),
+                   1 <= kurtosis <= (populationSize^2 - 3*populationSize + 3) / (populationSize - 1)
+   Returns the theoretical coefficient of variation of the sample variance S^2_n
+   achieved by a sample of size sampleSize under SRSWOR, for a finite population
+   (numeric scalar). */
+
+SEXP R_CV_S2_SRSWOR(SEXP populationSize, SEXP sampleSize, SEXP kurtosis)
+{
+    double iPopulationSize;
+    double iSampleSize;
+    double iKurtosis;
+    long   errCode;
+    double result;
+
+    iPopulationSize = RGetRealChecked(populationSize, "populationSize");
+    iSampleSize = RGetRealChecked(sampleSize, "sampleSize");
+    iKurtosis = RGetRealChecked(kurtosis, "kurtosis");
+
+    RCheckDomain_FinitePopulation(iPopulationSize, &iSampleSize, iKurtosis, NULL, NULL, C_SRSWOR, C_FinitePopulationFramework);
+
+    result = CV_S2_SRSWOR(iPopulationSize, iSampleSize, iKurtosis, &errCode);
+    if (errCode != C_OK) {
+        Rf_error("CV_S2_SRSWOR failed with error code %ld", errCode);
+    }
+
+    return Rf_ScalarReal(result);
+}
+
+/* Called from R as:
+       .Call("R_CV_SuperpopExpDesignVar_SRSWR", populationSize, sampleSize, kurtosis)
+   populationSize: finite population size (numeric scalar), integer-valued, >= 4
+   sampleSize:     sample size (numeric scalar, not necessarily integer
+                   -- allows evaluating at the real-valued n0 solution),
+                   2 <= sampleSize <= populationSize
+   kurtosis:       superpopulation kurtosis (numeric scalar), kurtosis >= 1
+   Returns the theoretical coefficient of variation of the sample variance S^2_n
+   achieved by a sample of size sampleSize under SRSWR, in the superpopulation
+   framework (numeric scalar). */
+
+SEXP R_CV_SuperpopExpDesignVar_SRSWR(SEXP populationSize, SEXP sampleSize, SEXP kurtosis)
+{
+    double iPopulationSize;
+    double iSampleSize;
+    double iKurtosis;
+    long   errCode;
+    double result;
+
+    iPopulationSize = RGetRealChecked(populationSize, "populationSize");
+    iSampleSize = RGetRealChecked(sampleSize, "sampleSize");
+    iKurtosis = RGetRealChecked(kurtosis, "kurtosis");
+
+    RCheckDomain_FinitePopulation(iPopulationSize, &iSampleSize, iKurtosis, NULL, NULL, C_SRSWR, C_SuperpopulationFramework);
+
+    result = CV_SuperpopExpDesignVar_SRSWR(iPopulationSize, iSampleSize, iKurtosis, &errCode);
+    if (errCode != C_OK) {
+        Rf_error("CV_SuperpopExpDesignVar_SRSWR failed with error code %ld", errCode);
+    }
+
+    return Rf_ScalarReal(result);
+}
+
+/* Called from R as:
+       .Call("R_CV_SuperpopExpDesignVar_SRSWOR", populationSize, sampleSize, kurtosis)
+   populationSize: finite population size (numeric scalar), integer-valued, >= 4
+   sampleSize:     sample size (numeric scalar, not necessarily integer
+                   -- allows evaluating at the real-valued n0 solution),
+                   2 <= sampleSize <= populationSize
+   kurtosis:       superpopulation kurtosis (numeric scalar), kurtosis >= 1
+   Returns the theoretical coefficient of variation of the sample variance S^2_n
+   achieved by a sample of size sampleSize under SRSWOR, in the superpopulation
+   framework (numeric scalar). */
+
+SEXP R_CV_SuperpopExpDesignVar_SRSWOR(SEXP populationSize, SEXP sampleSize, SEXP kurtosis)
+{
+    double iPopulationSize;
+    double iSampleSize;
+    double iKurtosis;
+    long   errCode;
+    double result;
+
+    iPopulationSize = RGetRealChecked(populationSize, "populationSize");
+    iSampleSize = RGetRealChecked(sampleSize, "sampleSize");
+    iKurtosis = RGetRealChecked(kurtosis, "kurtosis");
+
+    RCheckDomain_FinitePopulation(iPopulationSize, &iSampleSize, iKurtosis, NULL, NULL, C_SRSWOR, C_SuperpopulationFramework);
+
+    result = CV_SuperpopExpDesignVar_SRSWOR(iPopulationSize, iSampleSize, iKurtosis, &errCode);
+    if (errCode != C_OK) {
+        Rf_error("CV_SuperpopExpDesignVar_SRSWOR failed with error code %ld", errCode);
+    }
+
+    return Rf_ScalarReal(result);
+}
+
+/* Called from R as:
+       .Call("R_SuperpopExpB2_Approx", populationSize, kurtosis)
+   populationSize: finite population size (numeric scalar), integer-valued, >= 4
+   kurtosis:       superpopulation kurtosis (numeric scalar), kurtosis >= 1
+   Returns an approximation of the superpopulation expectation of the
+   finite-population kurtosis (E_xi[B2]) (numeric scalar). */
+
+SEXP R_SuperpopExpB2_Approx(SEXP populationSize, SEXP kurtosis)
+{
+    double iPopulationSize;
+    double iKurtosis;
+    long   errCode;
+    double result;
+
+    iPopulationSize = RGetRealChecked(populationSize, "populationSize");
+    iKurtosis = RGetRealChecked(kurtosis, "kurtosis");
+
+    RCheckDomain_FinitePopulation(iPopulationSize, NULL, iKurtosis, NULL, NULL, C_SRSWR, C_SuperpopulationFramework);
+
+    result = SuperpopExpB2_Approx(iPopulationSize, iKurtosis, &errCode);
+    if (errCode != C_OK) {
+        Rf_error("SuperpopExpB2_Approx failed with error code %ld", errCode);
+    }
+
+    return Rf_ScalarReal(result);
 }

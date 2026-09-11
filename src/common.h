@@ -68,12 +68,19 @@
 /* Error codes */
 #define C_OK                       (C_Base_Common + 0)
 #define C_ErrNullPointer           (C_Base_Common + 1)
-#define C_ErrInvalidSize           (C_Base_Common + 2)
-#define C_ErrInvalidOdd            (C_Base_Common + 3)
-#define C_ErrMemoryAllocation      (C_Base_Common + 4)
-#define C_ErrInternalInconsistency (C_Base_Common + 5)
-#define C_ErrDivisionByZero        (C_Base_Common + 6)
-#define C_ErrUnknownCriterion      (C_Base_Common + 7)
+#define C_ErrInvalidOdd            (C_Base_Common + 2)
+#define C_ErrMemoryAllocation      (C_Base_Common + 3)
+#define C_ErrInternalInconsistency (C_Base_Common + 4)
+#define C_ErrDivisionByZero        (C_Base_Common + 5)
+#define C_ErrUnknownCriterion      (C_Base_Common + 6)
+#define C_ErrInvalidPopulationSize (C_Base_Common + 7)
+#define C_ErrInvalidSampleSize     (C_Base_Common + 8)
+#define C_ErrInvalidKurtosis       (C_Base_Common + 9)
+#define C_ErrInvalidCV             (C_Base_Common + 10)
+#define C_ErrInvalidMu2            (C_Base_Common + 11)
+#define C_ErrInvalidMu4            (C_Base_Common + 12)
+#define C_ErrInvalidCode           (C_Base_Common + 13)
+#define C_ErrInvalidSize           (C_Base_Common + 14)
 
 
 #endif /* COMMON_H */
